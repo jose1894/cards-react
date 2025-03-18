@@ -1,5 +1,10 @@
+
+import React from 'react';
+import { motion } from 'framer-motion';
 import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
+import { Button } from '@/components/ui/button';
+import { AlertCircle, ArrowLeft } from 'lucide-react';
 
 const NotFound = () => {
   const location = useLocation();
@@ -12,14 +17,25 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">404</h1>
-        <p className="text-xl text-gray-600 mb-4">Oops! Page not found</p>
-        <a href="/" className="text-blue-500 hover:text-blue-700 underline">
-          Return to Home
-        </a>
-      </div>
+    <div className="min-h-screen flex items-center justify-center bg-background px-6">
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+        className="max-w-md w-full text-center space-y-6"
+      >
+        <div className="mx-auto w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
+          <AlertCircle className="h-8 w-8 text-red-600" />
+        </div>
+        <h1 className="text-4xl font-bold">404</h1>
+        <p className="text-lg text-muted-foreground">Lo sentimos, la página que buscas no existe.</p>
+        <Button asChild className="mt-4 gap-2">
+          <a href="/">
+            <ArrowLeft className="h-4 w-4" />
+            <span>Volver al inicio</span>
+          </a>
+        </Button>
+      </motion.div>
     </div>
   );
 };
