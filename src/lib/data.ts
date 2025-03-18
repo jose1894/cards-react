@@ -8,9 +8,9 @@ export interface CreditCardData {
   balance: number;
 }
 
-// Mock credit card data
+// Mock credit card data (ahora como línea de crédito)
 export const cardData: CreditCardData = {
-  cardNumber: '5412 7534 9821 3456',
+  cardNumber: 'LC-2023-8475-9631',
   cardHolder: 'LAURA MARTÍNEZ',
   expiryDate: '05/27',
   balance: 3254.67,

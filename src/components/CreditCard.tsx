@@ -16,11 +16,8 @@ const CreditCard: React.FC<CreditCardProps> = ({
   expiryDate,
   balance
 }) => {
-  // Format card number to have spaces every 4 characters
-  const formattedCardNumber = cardNumber
-    .replace(/\s/g, '')
-    .match(/.{1,4}/g)
-    ?.join(' ') || cardNumber;
+  // No necesitamos formatear el número ya que viene en formato personalizado LC-YYYY-XXXX-XXXX
+  const formattedCardNumber = cardNumber;
 
   // Format balance with currency
   const formattedBalance = new Intl.NumberFormat('es-ES', {
@@ -54,7 +51,7 @@ const CreditCard: React.FC<CreditCardProps> = ({
 
           <div className="space-y-4">
             <div>
-              <p className="text-xs uppercase tracking-wider opacity-70">Número de tarjeta</p>
+              <p className="text-xs uppercase tracking-wider opacity-70">Línea de crédito</p>
               <h3 className="font-mono text-lg tracking-wider">{formattedCardNumber}</h3>
             </div>
 
