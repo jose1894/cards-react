@@ -1,17 +1,19 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ArrowDownIcon, ArrowUpIcon, SearchIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, SearchIcon, ArrowRightIcon, BanknoteIcon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 
 export interface Transaction {
   id: string;
   date: string;
   description: string;
   amount: number;
-  type: 'income' | 'expense';
+  type: 'income' | 'expense' | 'credit' | 'payment';
   category: string;
+  balanceAfter: number;
 }
 
 interface TransactionHistoryProps {
@@ -73,6 +75,54 @@ const TransactionItem: React.FC<{ transaction: Transaction; index: number }> = (
     signDisplay: 'never',
   }).format(Math.abs(transaction.amount));
 
+  const formattedBalanceAfter = new Intl.NumberFormat('es-ES', {
+    style: 'currency',
+    currency: 'EUR',
+  }).format(transaction.balanceAfter);
+
+  // Función para determinar los detalles del tipo de transacción
+  const getTransactionTypeDetails = () => {
+    switch(transaction.type) {
+      case 'income':
+        return { 
+          icon: <ArrowDownIcon className="h-5 w-5" />, 
+          bgColor: "bg-green-100", 
+          textColor: "text-green-600",
+          prefix: "+"
+        };
+      case 'expense':
+        return { 
+          icon: <ArrowUpIcon className="h-5 w-5" />, 
+          bgColor: "bg-red-100", 
+          textColor: "text-red-600",
+          prefix: "-"
+        };
+      case 'credit':
+        return { 
+          icon: <BanknoteIcon className="h-5 w-5" />, 
+          bgColor: "bg-blue-100", 
+          textColor: "text-blue-600",
+          prefix: "+"
+        };
+      case 'payment':
+        return { 
+          icon: <ArrowRightIcon className="h-5 w-5" />, 
+          bgColor: "bg-amber-100", 
+          textColor: "text-amber-600",
+          prefix: "-"
+        };
+      default:
+        return { 
+          icon: <ArrowDownIcon className="h-5 w-5" />, 
+          bgColor: "bg-gray-100", 
+          textColor: "text-gray-600",
+          prefix: ""
+        };
+    }
+  };
+
+  const { icon, bgColor, textColor, prefix } = getTransactionTypeDetails();
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -80,35 +130,35 @@ const TransactionItem: React.FC<{ transaction: Transaction; index: number }> = (
       transition={{ duration: 0.3, delay: 0.1 + index * 0.05 }}
       className="bg-card rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow"
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between mb-2">
         <div className="flex items-center space-x-4">
           <div className={cn(
             "h-10 w-10 rounded-full flex items-center justify-center",
-            transaction.type === 'income' 
-              ? "bg-green-100 text-green-600" 
-              : "bg-red-100 text-red-600"
+            bgColor,
+            textColor
           )}>
-            {transaction.type === 'income' ? (
-              <ArrowDownIcon className="h-5 w-5" />
-            ) : (
-              <ArrowUpIcon className="h-5 w-5" />
-            )}
+            {icon}
           </div>
           <div>
             <h4 className="font-medium text-sm">{transaction.description}</h4>
             <div className="flex items-center space-x-2">
               <p className="text-xs text-muted-foreground">{transaction.date}</p>
               <span className="w-1 h-1 bg-muted-foreground rounded-full"></span>
-              <p className="text-xs text-muted-foreground capitalize">{transaction.category}</p>
+              <Badge variant="outline" className="text-xs capitalize px-2 py-0 h-5">{transaction.category}</Badge>
             </div>
           </div>
         </div>
-        <p className={cn(
-          "font-semibold",
-          transaction.type === 'income' ? "text-green-600" : "text-red-600"
-        )}>
-          {transaction.type === 'income' ? '+' : '-'}{formattedAmount}
-        </p>
+        <div className="text-right">
+          <p className={cn(
+            "font-semibold",
+            textColor
+          )}>
+            {prefix}{formattedAmount}
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Saldo: {formattedBalanceAfter}
+          </p>
+        </div>
       </div>
     </motion.div>
   );

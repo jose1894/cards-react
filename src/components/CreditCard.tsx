@@ -1,29 +1,45 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { CreditCardIcon, WifiIcon } from 'lucide-react';
+import { CreditCardIcon, WifiIcon, CreditCard as CreditCardLucide } from 'lucide-react';
 
 interface CreditCardProps {
   cardNumber: string;
   cardHolder: string;
   expiryDate: string;
   balance: number;
+  creditLimit: number;
+  availableCredit: number;
 }
 
 const CreditCard: React.FC<CreditCardProps> = ({
   cardNumber,
   cardHolder,
   expiryDate,
-  balance
+  balance,
+  creditLimit,
+  availableCredit
 }) => {
-  // No necesitamos formatear el número ya que viene en formato personalizado LC-YYYY-XXXX-XXXX
-  const formattedCardNumber = cardNumber;
-
   // Format balance with currency
   const formattedBalance = new Intl.NumberFormat('es-ES', {
     style: 'currency',
     currency: 'EUR'
   }).format(balance);
+
+  // Format credit limit with currency
+  const formattedCreditLimit = new Intl.NumberFormat('es-ES', {
+    style: 'currency',
+    currency: 'EUR'
+  }).format(creditLimit);
+  
+  // Format available credit with currency
+  const formattedAvailableCredit = new Intl.NumberFormat('es-ES', {
+    style: 'currency',
+    currency: 'EUR'
+  }).format(availableCredit);
+
+  // Calculate credit usage percentage
+  const creditUsagePercentage = ((creditLimit - availableCredit) / creditLimit) * 100;
 
   return (
     <motion.div
@@ -44,15 +60,33 @@ const CreditCard: React.FC<CreditCardProps> = ({
               <h2 className="text-2xl font-bold">{formattedBalance}</h2>
             </div>
             <div className="flex items-center space-x-1">
-              <WifiIcon className="h-4 w-4 -rotate-90 text-white/80" />
-              <span className="text-xs font-medium tracking-wide opacity-80">contactless</span>
+              <CreditCardLucide className="h-4 w-4 text-white/80" />
+              <span className="text-xs font-medium tracking-wide opacity-80">línea de crédito</span>
+            </div>
+          </div>
+
+          {/* Credit limit and available credit */}
+          <div className="mt-4">
+            <div className="flex justify-between text-xs uppercase tracking-wider opacity-80 mb-1">
+              <span>Crédito disponible</span>
+              <span>{formattedAvailableCredit}</span>
+            </div>
+            <div className="w-full h-1.5 bg-white/20 rounded-full overflow-hidden">
+              <div 
+                className="h-full bg-white/90 rounded-full" 
+                style={{ width: `${100 - creditUsagePercentage}%` }}
+              ></div>
+            </div>
+            <div className="flex justify-between text-xs mt-1">
+              <span>Usado: {Math.round(creditUsagePercentage)}%</span>
+              <span>Límite: {formattedCreditLimit}</span>
             </div>
           </div>
 
           <div className="space-y-4">
             <div>
               <p className="text-xs uppercase tracking-wider opacity-70">Línea de crédito</p>
-              <h3 className="font-mono text-lg tracking-wider">{formattedCardNumber}</h3>
+              <h3 className="font-mono text-lg tracking-wider">{cardNumber}</h3>
             </div>
 
             <div className="flex justify-between items-end">
