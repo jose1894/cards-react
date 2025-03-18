@@ -1,13 +1,69 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import CreditCard from '@/components/CreditCard';
 import TransactionHistory from '@/components/TransactionHistory';
 import { cardData, transactionData } from '@/lib/data';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowDownIcon, ArrowUpIcon, BarChart3Icon, CalendarIcon, InfoIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, BarChart3Icon, CalendarIcon, InfoIcon, PlusCircleIcon, BanknoteIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import CreditExtensionDialog from '@/components/CreditExtensionDialog';
+import PayDebtDialog from '@/components/PayDebtDialog';
+import { Transaction } from '@/components/TransactionHistory';
 
 const Index = () => {
+  const [creditCardData, setCreditCardData] = useState(cardData);
+  const [transactions, setTransactions] = useState(transactionData);
+  const [showExtensionDialog, setShowExtensionDialog] = useState(false);
+  const [showPayDebtDialog, setShowPayDebtDialog] = useState(false);
+
+  // Manejar la solicitud de extensión de crédito
+  const handleRequestExtension = (amount: number) => {
+    // Crear nueva transacción
+    const newTransaction: Transaction = {
+      id: `t${transactions.length + 1}`,
+      date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }),
+      description: 'Extensión de crédito',
+      amount: amount,
+      type: 'credit',
+      category: 'extensión',
+      balanceAfter: creditCardData.balance + amount
+    };
+
+    // Actualizar el estado
+    setCreditCardData({
+      ...creditCardData,
+      balance: creditCardData.balance + amount,
+      availableCredit: creditCardData.availableCredit + amount
+    });
+    
+    // Añadir la nueva transacción al historial
+    setTransactions([newTransaction, ...transactions]);
+  };
+
+  // Manejar el pago de deuda
+  const handlePayDebt = (amount: number) => {
+    // Crear nueva transacción
+    const newTransaction: Transaction = {
+      id: `t${transactions.length + 1}`,
+      date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }),
+      description: 'Pago de deuda',
+      amount: amount,
+      type: 'payment',
+      category: 'deuda',
+      balanceAfter: creditCardData.balance
+    };
+
+    // Actualizar el estado
+    setCreditCardData({
+      ...creditCardData,
+      pendingDebt: Math.max(0, creditCardData.pendingDebt - amount)
+    });
+    
+    // Añadir la nueva transacción al historial
+    setTransactions([newTransaction, ...transactions]);
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -35,11 +91,34 @@ const Index = () => {
       <div className="px-6 pb-20">
         <div className="max-w-md mx-auto">
           <CreditCard 
-            cardNumber={cardData.cardNumber}
-            cardHolder={cardData.cardHolder}
-            expiryDate={cardData.expiryDate}
-            balance={cardData.balance}
+            cardNumber={creditCardData.cardNumber}
+            cardHolder={creditCardData.cardHolder}
+            expiryDate={creditCardData.expiryDate}
+            balance={creditCardData.balance}
+            creditLimit={creditCardData.creditLimit}
+            availableCredit={creditCardData.availableCredit}
           />
+          
+          {/* Action buttons */}
+          <div className="flex justify-between gap-2 mt-6">
+            <Button 
+              onClick={() => setShowExtensionDialog(true)}
+              className="flex-1 gap-2"
+              variant="outline"
+            >
+              <PlusCircleIcon className="h-4 w-4" />
+              Solicitar Extensión
+            </Button>
+            <Button 
+              onClick={() => setShowPayDebtDialog(true)}
+              className="flex-1 gap-2"
+              variant="default"
+              disabled={creditCardData.pendingDebt <= 0}
+            >
+              <BanknoteIcon className="h-4 w-4" />
+              Pagar Deuda
+            </Button>
+          </div>
           
           <motion.div 
             initial={{ opacity: 0 }}
@@ -66,7 +145,7 @@ const Index = () => {
                     </div>
                   </div>
                 </div>
-                <TransactionHistory transactions={transactionData} />
+                <TransactionHistory transactions={transactions} />
               </TabsContent>
               <TabsContent value="statistics" className="flex items-center justify-center h-64 text-muted-foreground">
                 <div className="text-center">
@@ -84,6 +163,22 @@ const Index = () => {
           </motion.div>
         </div>
       </div>
+      
+      {/* Dialogs */}
+      <CreditExtensionDialog 
+        open={showExtensionDialog} 
+        onOpenChange={setShowExtensionDialog}
+        creditLimit={creditCardData.creditLimit}
+        availableCredit={creditCardData.availableCredit}
+        onRequestExtension={handleRequestExtension}
+      />
+      
+      <PayDebtDialog 
+        open={showPayDebtDialog} 
+        onOpenChange={setShowPayDebtDialog}
+        pendingDebt={creditCardData.pendingDebt}
+        onPayDebt={handlePayDebt}
+      />
     </div>
   );
 };
