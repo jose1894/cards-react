@@ -1,50 +1,42 @@
-
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { LockIcon, LogInIcon } from 'lucide-react';
-import { users } from '@/lib/data';
+import { useAuth } from '@/contexts/AuthContext';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
+  const { login } = useAuth();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
-    // Simulación de inicio de sesión
-    setTimeout(() => {
-      const user = users.find(
-        (user) => user.email === email && user.password === password
-      );
-
-      if (user) {
-        // Guardar información de sesión
-        localStorage.setItem('user', JSON.stringify(user));
-        
-        toast({
-          title: 'Inicio de sesión exitoso',
-          description: `Bienvenido/a de nuevo, ${user.name}`,
-        });
-        
-        navigate('/dashboard');
-      } else {
-        toast({
-          variant: 'destructive',
-          title: 'Error de inicio de sesión',
-          description: 'Credenciales incorrectas. Por favor, inténtalo de nuevo.',
-        });
-      }
+    try {
+      const success = await login(email, password);
       
+      if (success) {
+        // Obtener la ruta de redirección desde el estado de location o usar /dashboard por defecto
+        const from = location.state?.from?.pathname || '/dashboard';
+        navigate(from, { replace: true });
+      }
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error de inicio de sesión',
+        description: 'Ocurrió un error durante el inicio de sesión.',
+      });
+    } finally {
       setIsLoading(false);
-    }, 1000);
+    }
   };
 
   return (
