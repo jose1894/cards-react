@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -16,19 +17,32 @@ const Login = () => {
   const { toast } = useToast();
   const { login } = useAuth();
 
+  // Para depuración
+  console.log("Login - current location:", location);
+  console.log("Login - redirect state:", location.state);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
     try {
+      console.log("Login - attempting login with:", email);
       const success = await login(email, password);
+      
+      console.log("Login - login success:", success);
       
       if (success) {
         // Obtener la ruta de redirección desde el estado de location o usar /dashboard por defecto
         const from = location.state?.from?.pathname || '/dashboard';
-        navigate(from, { replace: true });
+        console.log("Login - redirecting to:", from);
+        
+        // Usar timeout para asegurar que la redirección ocurra después de que el estado de autenticación se actualice
+        setTimeout(() => {
+          navigate(from, { replace: true });
+        }, 100);
       }
     } catch (error) {
+      console.error("Login - error:", error);
       toast({
         variant: 'destructive',
         title: 'Error de inicio de sesión',
