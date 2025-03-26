@@ -1,45 +1,28 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Link, useLocation } from 'react-router-dom';
+
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { LockIcon, LogInIcon } from 'lucide-react';
+import { LogInIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const navigate = useNavigate();
-  const location = useLocation();
   const { toast } = useToast();
-  const { login, isAuthenticated } = useAuth();
-
-  // Para depuración
-  console.log("Login - current location:", location);
-  console.log("Login - redirect state:", location.state);
-  console.log("Login - isAuthenticated:", isAuthenticated);
-
-  // Efecto para redirigir si ya está autenticado
-  useEffect(() => {
-    if (isAuthenticated) {
-      const from = location.state?.from?.pathname || '/dashboard';
-      console.log("Login - Already authenticated, redirecting to:", from);
-      
-      // Usar un pequeño tiempo de espera para asegurar que todo está cargado
-      setTimeout(() => {
-        navigate(from, { replace: true });
-      }, 100);
-    }
-  }, [isAuthenticated, navigate, location.state]);
+  const { login } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    console.log("Login - attempting login with:", email);
 
     try {
       const success = await login(email, password);
+      console.log("Login - login success:", success);
       
       if (!success) {
         toast({
