@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
+import axiosInstance from '@/config/axiosInstance';
 import { User } from '@/lib/data';
 
 interface AuthContextType {
@@ -60,71 +61,44 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     checkAuth();
   }, []);
 
-  // Método de login
   const login = async (email: string, password: string): Promise<boolean> => {
-    console.log("AuthContext - Login attempt with:", email);
     setIsLoading(true);
     
     try {
-      // Validar usuario y contraseña (simulación)
-      // Aquí deberías tener una llamada al backend para autenticar
-      const foundUser = (window as any).users?.find(
-        (u: User) => u.email === email && u.password === password
-      );
+      const response = await axiosInstance.post('/auth/login', { email, password });
       
-      console.log("AuthContext - Found user:", foundUser);
-      
-      if (foundUser) {
-        // Si el usuario está en datos locales (para compatibilidad)
-        setUser(foundUser);
-        localStorage.setItem('user', JSON.stringify(foundUser));
-        console.log("AuthContext - Login successful (local):", foundUser);
+      // Verificar que la respuesta tenga la estructura esperada
+      if (response?.data?.user) {
+        // Guardar el usuario y el token
+        localStorage.setItem('user', JSON.stringify(response.data.user));
+        if (response.data.token) {
+          localStorage.setItem('token', response.data.token);
+        }
+        
+        setUser(response.data.user);
         
         toast({
           title: 'Inicio de sesión exitoso',
-          description: `Bienvenido/a de nuevo, ${foundUser.name}`,
+          description: `Bienvenido/a de nuevo, ${response.data.user.name}`,
         });
+
+        // Forzar la navegación después de establecer el usuario
+        setTimeout(() => {
+          navigate('/dashboard', { replace: true });
+        }, 100);
         
         setIsLoading(false);
         return true;
-      } else {
-        // Si no está en datos locales, asumimos que viene del backend
-        // y que ya tienes el usuario guardado en localStorage
-        const storedUser = localStorage.getItem('user');
-        
-        if (storedUser) {
-          const parsedUser = JSON.parse(storedUser);
-          console.log("AuthContext - Login successful (stored):", parsedUser);
-          setUser(parsedUser);
-          
-          toast({
-            title: 'Inicio de sesión exitoso',
-            description: `Bienvenido/a de nuevo, ${parsedUser.name}`,
-          });
-          
-          setIsLoading(false);
-          return true;
-        } else {
-          console.log("AuthContext - Invalid credentials");
-          
-          toast({
-            variant: 'destructive',
-            title: 'Error de inicio de sesión',
-            description: 'Credenciales incorrectas. Por favor, inténtalo de nuevo.',
-          });
-          
-          setUser(null);
-          setIsLoading(false);
-          return false;
-        }
-      }
-    } catch (error) {
-      console.error("AuthContext - Login error:", error);
+      } 
       
+      throw new Error('Respuesta inválida del servidor');
+      
+    } catch (error) {
+      console.error('Error durante el login:', error);
       toast({
         variant: 'destructive',
         title: 'Error de inicio de sesión',
-        description: 'Ha ocurrido un error inesperado. Por favor, inténtalo de nuevo.',
+        description: 'Credenciales inválidas o error de conexión.',
       });
       
       setIsLoading(false);

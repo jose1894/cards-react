@@ -39,19 +39,14 @@ const Login = () => {
     setIsLoading(true);
 
     try {
-      console.log("Login - attempting login with:", email);
       const success = await login(email, password);
       
-      console.log("Login - login success:", success);
-      
-      if (success) {
-        // Obtener la ruta de redirección desde el estado de location o usar /dashboard por defecto
-        const from = location.state?.from?.pathname || '/dashboard';
-        console.log("Login - redirecting to:", from);
-        
-        // Forzar la navegación directamente después de login exitoso
-        // No confiamos solo en el useEffect, también redirigimos aquí
-        navigate(from, { replace: true });
+      if (!success) {
+        toast({
+          variant: 'destructive',
+          title: 'Error de inicio de sesión',
+          description: 'Credenciales inválidas.',
+        });
       }
     } catch (error) {
       console.error("Login - error:", error);
