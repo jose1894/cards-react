@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -15,11 +15,21 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
-  const { login } = useAuth();
+  const { login, isAuthenticated } = useAuth();
 
   // Para depuración
   console.log("Login - current location:", location);
   console.log("Login - redirect state:", location.state);
+  console.log("Login - isAuthenticated:", isAuthenticated);
+
+  // Efecto para redirigir si ya está autenticado
+  useEffect(() => {
+    if (isAuthenticated) {
+      const from = location.state?.from?.pathname || '/dashboard';
+      console.log("Login - Already authenticated, redirecting to:", from);
+      navigate(from, { replace: true });
+    }
+  }, [isAuthenticated, navigate, location.state]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,10 +46,11 @@ const Login = () => {
         const from = location.state?.from?.pathname || '/dashboard';
         console.log("Login - redirecting to:", from);
         
-        // Usar timeout para asegurar que la redirección ocurra después de que el estado de autenticación se actualice
+        // La redirección se manejará en el useEffect cuando isAuthenticated cambie a true
+        // Para casos donde el efecto no se dispare, forzamos la navegación
         setTimeout(() => {
           navigate(from, { replace: true });
-        }, 100);
+        }, 300);
       }
     } catch (error) {
       console.error("Login - error:", error);

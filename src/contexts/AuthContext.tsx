@@ -33,95 +33,148 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  // Comprobar si el usuario ya está autenticado
+  // Comprobar si el usuario ya está autenticado al cargar la aplicación
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
-    setIsLoading(false);
+    const checkAuth = async () => {
+      setIsLoading(true);
+      try {
+        const storedUser = localStorage.getItem('user');
+        console.log("AuthContext - Stored user:", storedUser);
+        
+        if (storedUser) {
+          const parsedUser = JSON.parse(storedUser);
+          console.log("AuthContext - Parsed user:", parsedUser);
+          setUser(parsedUser);
+        } else {
+          console.log("AuthContext - No stored user found");
+          setUser(null);
+        }
+      } catch (error) {
+        console.error("AuthContext - Error checking auth:", error);
+        localStorage.removeItem('user');
+        setUser(null);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    checkAuth();
   }, []);
 
+  // Método de login
   const login = async (email: string, password: string): Promise<boolean> => {
+    console.log("AuthContext - Login attempt with:", email);
     setIsLoading(true);
     
     return new Promise((resolve) => {
       // Simular una petición al servidor
       setTimeout(() => {
-        // Buscar usuario en los datos simulados (en una app real esto sería una llamada a la API)
-        const foundUser = (window as any).users?.find(
-          (u: User) => u.email === email && u.password === password
-        );
-        
-        if (foundUser) {
-          setUser(foundUser);
-          localStorage.setItem('user', JSON.stringify(foundUser));
-          toast({
-            title: 'Inicio de sesión exitoso',
-            description: `Bienvenido/a de nuevo, ${foundUser.name}`,
-          });
-          resolve(true);
-        } else {
+        try {
+          // Buscar usuario en los datos simulados (en una app real esto sería una llamada a la API)
+          const foundUser = (window as any).users?.find(
+            (u: User) => u.email === email && u.password === password
+          );
+          
+          console.log("AuthContext - Found user:", foundUser);
+          
+          if (foundUser) {
+            setUser(foundUser);
+            // Guardar en localStorage para mantener la sesión
+            localStorage.setItem('user', JSON.stringify(foundUser));
+            console.log("AuthContext - User stored in localStorage");
+            
+            toast({
+              title: 'Inicio de sesión exitoso',
+              description: `Bienvenido/a de nuevo, ${foundUser.name}`,
+            });
+            resolve(true);
+          } else {
+            console.log("AuthContext - Invalid credentials");
+            toast({
+              variant: 'destructive',
+              title: 'Error de inicio de sesión',
+              description: 'Credenciales incorrectas. Por favor, inténtalo de nuevo.',
+            });
+            resolve(false);
+          }
+        } catch (error) {
+          console.error("AuthContext - Login error:", error);
           toast({
             variant: 'destructive',
             title: 'Error de inicio de sesión',
-            description: 'Credenciales incorrectas. Por favor, inténtalo de nuevo.',
+            description: 'Ha ocurrido un error inesperado. Por favor, inténtalo de nuevo.',
           });
           resolve(false);
+        } finally {
+          setIsLoading(false);
         }
-        
-        setIsLoading(false);
       }, 1000);
     });
   };
 
+  // Método de registro
   const register = async (name: string, email: string, password: string): Promise<boolean> => {
+    console.log("AuthContext - Register attempt for:", email);
     setIsLoading(true);
     
     return new Promise((resolve) => {
       // Simular una petición al servidor
       setTimeout(() => {
-        const existingUser = (window as any).users?.find(
-          (u: User) => u.email === email
-        );
-        
-        if (existingUser) {
+        try {
+          const existingUser = (window as any).users?.find(
+            (u: User) => u.email === email
+          );
+          
+          if (existingUser) {
+            console.log("AuthContext - Email already registered:", email);
+            toast({
+              variant: 'destructive',
+              title: 'Error en el registro',
+              description: 'Este correo electrónico ya está registrado.',
+            });
+            resolve(false);
+          } else {
+            const newUser = {
+              id: `user${Date.now()}`,
+              name,
+              email,
+              password,
+            };
+            
+            // En una aplicación real, aquí se enviarían los datos al backend
+            if (Array.isArray((window as any).users)) {
+              (window as any).users.push(newUser);
+              console.log("AuthContext - New user registered:", newUser);
+            }
+            
+            setUser(newUser);
+            localStorage.setItem('user', JSON.stringify(newUser));
+            
+            toast({
+              title: 'Registro exitoso',
+              description: '¡Bienvenido/a a Mi Línea de Crédito!',
+            });
+            
+            resolve(true);
+          }
+        } catch (error) {
+          console.error("AuthContext - Register error:", error);
           toast({
             variant: 'destructive',
             title: 'Error en el registro',
-            description: 'Este correo electrónico ya está registrado.',
+            description: 'Ha ocurrido un error inesperado. Por favor, inténtalo de nuevo.',
           });
           resolve(false);
-        } else {
-          const newUser = {
-            id: `user${Date.now()}`,
-            name,
-            email,
-            password,
-          };
-          
-          // En una aplicación real, aquí se enviarían los datos al backend
-          if (Array.isArray((window as any).users)) {
-            (window as any).users.push(newUser);
-          }
-          
-          setUser(newUser);
-          localStorage.setItem('user', JSON.stringify(newUser));
-          
-          toast({
-            title: 'Registro exitoso',
-            description: '¡Bienvenido/a a Mi Línea de Crédito!',
-          });
-          
-          resolve(true);
+        } finally {
+          setIsLoading(false);
         }
-        
-        setIsLoading(false);
       }, 1000);
     });
   };
 
+  // Método de cierre de sesión
   const logout = () => {
+    console.log("AuthContext - Logging out");
     localStorage.removeItem('user');
     setUser(null);
     toast({
@@ -131,6 +184,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     navigate('/login');
   };
 
+  const isAuthenticated = !!user;
+  console.log("AuthContext - isAuthenticated:", isAuthenticated, "user:", user);
+
   return (
     <AuthContext.Provider
       value={{
@@ -138,7 +194,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         login,
         register,
         logout,
-        isAuthenticated: !!user,
+        isAuthenticated,
         isLoading,
       }}
     >
