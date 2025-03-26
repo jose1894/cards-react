@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -27,7 +26,11 @@ const Login = () => {
     if (isAuthenticated) {
       const from = location.state?.from?.pathname || '/dashboard';
       console.log("Login - Already authenticated, redirecting to:", from);
-      navigate(from, { replace: true });
+      
+      // Usar un pequeño tiempo de espera para asegurar que todo está cargado
+      setTimeout(() => {
+        navigate(from, { replace: true });
+      }, 100);
     }
   }, [isAuthenticated, navigate, location.state]);
 
@@ -46,11 +49,9 @@ const Login = () => {
         const from = location.state?.from?.pathname || '/dashboard';
         console.log("Login - redirecting to:", from);
         
-        // La redirección se manejará en el useEffect cuando isAuthenticated cambie a true
-        // Para casos donde el efecto no se dispare, forzamos la navegación
-        setTimeout(() => {
-          navigate(from, { replace: true });
-        }, 300);
+        // Forzar la navegación directamente después de login exitoso
+        // No confiamos solo en el useEffect, también redirigimos aquí
+        navigate(from, { replace: true });
       }
     } catch (error) {
       console.error("Login - error:", error);

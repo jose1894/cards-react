@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
@@ -66,50 +65,71 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     console.log("AuthContext - Login attempt with:", email);
     setIsLoading(true);
     
-    return new Promise((resolve) => {
-      // Simular una petición al servidor
-      setTimeout(() => {
-        try {
-          // Buscar usuario en los datos simulados (en una app real esto sería una llamada a la API)
-          const foundUser = (window as any).users?.find(
-            (u: User) => u.email === email && u.password === password
-          );
+    try {
+      // Validar usuario y contraseña (simulación)
+      // Aquí deberías tener una llamada al backend para autenticar
+      const foundUser = (window as any).users?.find(
+        (u: User) => u.email === email && u.password === password
+      );
+      
+      console.log("AuthContext - Found user:", foundUser);
+      
+      if (foundUser) {
+        // Si el usuario está en datos locales (para compatibilidad)
+        setUser(foundUser);
+        localStorage.setItem('user', JSON.stringify(foundUser));
+        console.log("AuthContext - Login successful (local):", foundUser);
+        
+        toast({
+          title: 'Inicio de sesión exitoso',
+          description: `Bienvenido/a de nuevo, ${foundUser.name}`,
+        });
+        
+        setIsLoading(false);
+        return true;
+      } else {
+        // Si no está en datos locales, asumimos que viene del backend
+        // y que ya tienes el usuario guardado en localStorage
+        const storedUser = localStorage.getItem('user');
+        
+        if (storedUser) {
+          const parsedUser = JSON.parse(storedUser);
+          console.log("AuthContext - Login successful (stored):", parsedUser);
+          setUser(parsedUser);
           
-          console.log("AuthContext - Found user:", foundUser);
+          toast({
+            title: 'Inicio de sesión exitoso',
+            description: `Bienvenido/a de nuevo, ${parsedUser.name}`,
+          });
           
-          if (foundUser) {
-            setUser(foundUser);
-            // Guardar en localStorage para mantener la sesión
-            localStorage.setItem('user', JSON.stringify(foundUser));
-            console.log("AuthContext - User stored in localStorage");
-            
-            toast({
-              title: 'Inicio de sesión exitoso',
-              description: `Bienvenido/a de nuevo, ${foundUser.name}`,
-            });
-            resolve(true);
-          } else {
-            console.log("AuthContext - Invalid credentials");
-            toast({
-              variant: 'destructive',
-              title: 'Error de inicio de sesión',
-              description: 'Credenciales incorrectas. Por favor, inténtalo de nuevo.',
-            });
-            resolve(false);
-          }
-        } catch (error) {
-          console.error("AuthContext - Login error:", error);
+          setIsLoading(false);
+          return true;
+        } else {
+          console.log("AuthContext - Invalid credentials");
+          
           toast({
             variant: 'destructive',
             title: 'Error de inicio de sesión',
-            description: 'Ha ocurrido un error inesperado. Por favor, inténtalo de nuevo.',
+            description: 'Credenciales incorrectas. Por favor, inténtalo de nuevo.',
           });
-          resolve(false);
-        } finally {
+          
+          setUser(null);
           setIsLoading(false);
+          return false;
         }
-      }, 1000);
-    });
+      }
+    } catch (error) {
+      console.error("AuthContext - Login error:", error);
+      
+      toast({
+        variant: 'destructive',
+        title: 'Error de inicio de sesión',
+        description: 'Ha ocurrido un error inesperado. Por favor, inténtalo de nuevo.',
+      });
+      
+      setIsLoading(false);
+      return false;
+    }
   };
 
   // Método de registro

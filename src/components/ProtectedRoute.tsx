@@ -1,6 +1,6 @@
 
-import React from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface ProtectedRouteProps {
@@ -8,13 +8,23 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   
   // Para depuración
   console.log("ProtectedRoute - isAuthenticated:", isAuthenticated);
   console.log("ProtectedRoute - isLoading:", isLoading);
   console.log("ProtectedRoute - current location:", location.pathname);
+  console.log("ProtectedRoute - user:", user);
+  
+  // Verificar autenticación con efecto para asegurar navegación
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      console.log("ProtectedRoute - Effect: not authenticated, redirecting to login");
+      navigate('/login', { state: { from: location } });
+    }
+  }, [isAuthenticated, isLoading, navigate, location]);
   
   if (isLoading) {
     // Mostrar un indicador de carga mientras se verifica la autenticación
