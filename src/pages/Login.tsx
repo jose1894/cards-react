@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ const Login = () => {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const { login } = useAuth();
+  const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,7 +25,10 @@ const Login = () => {
       const success = await login(email, password);
       console.log("Login - login success:", success);
       
-      if (!success) {
+      if (success) {
+        console.log("Login - redirecting to: /dashboard");
+        navigate('/dashboard', { replace: true });
+      } else {
         toast({
           variant: 'destructive',
           title: 'Error de inicio de sesión',
