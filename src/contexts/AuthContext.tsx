@@ -75,18 +75,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const response = await axiosInstance.post('/auth/login', { email, password });
       
       // Verificar que la respuesta tenga la estructura esperada
-      if (response && response.data && response.data.user) {
+      if (response && response.user) {
         // Guardar el usuario y el token
-        localStorage.setItem('user', JSON.stringify(response.data.user));
-        if (response.data.token) {
-          localStorage.setItem('token', response.data.token);
+        localStorage.setItem('user', JSON.stringify(response.user));
+        if (response.token) {
+          localStorage.setItem('token', response.token);
         }
         
-        setUser(response.data.user);
+        setUser(response.user);
         
         toast({
           title: 'Inicio de sesión exitoso',
-          description: `Bienvenido/a de nuevo, ${response.data.user.name}`,
+          description: `Bienvenido/a de nuevo, ${response.user.name}`,
         });
         
         setIsLoading(false);
