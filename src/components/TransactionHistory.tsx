@@ -33,7 +33,7 @@ const TransactionHistory: React.FC<TransactionHistoryProps> = ({ transactions })
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, delay: 0.2 }}
-      className="w-full max-w-md mx-auto mt-8"
+      className="w-full mx-auto mt-8"
     >
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-xl font-medium">Movimientos recientes</h2>

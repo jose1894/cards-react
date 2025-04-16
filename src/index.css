@@ -140,3 +140,9 @@
     @apply bg-gray-400;
   }
 }
+
+@media (max-width: 768px) {
+  .Sidebar {
+    width: 20px; /* Ancho colapsado */
+  }
+}

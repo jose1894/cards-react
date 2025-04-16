@@ -73,7 +73,7 @@ const Index = () => {
         transition={{ duration: 0.6 }}
         className="py-8 px-6"
       >
-        <div className="max-w-md mx-auto">
+        <div className="w-full mx-auto">
           <div className="flex items-center justify-between mb-1">
             <h1 className="text-2xl font-semibold">Mi Tarjeta</h1>
             <button 
@@ -89,7 +89,7 @@ const Index = () => {
 
       {/* Main content */}
       <div className="px-6 pb-20">
-        <div className="max-w-md mx-auto">
+        <div className="w-full mx-auto">
           <CreditCard 
             cardNumber={creditCardData.cardNumber}
             cardHolder={creditCardData.cardHolder}

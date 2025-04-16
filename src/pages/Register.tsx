@@ -6,23 +6,29 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { UserPlusIcon } from 'lucide-react';
-import { users } from '@/lib/data';
+// import { users } from '@/lib/data';
+import { useAuth } from '@/contexts/AuthContext';
 
 const Register = () => {
-  const [name, setName] = useState('');
+  const [firstname, setFirstname] = useState('');
+  const [lastname, setLastname] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [password_confirmation, setPassword_confirmation] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const { register } = useAuth()
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
+    console.log('submit')
+
     // Validar que las contraseñas coincidan
-    if (password !== confirmPassword) {
+    if (password !== password_confirmation) {
       toast({
         variant: 'destructive',
         title: 'Error en el registro',
@@ -31,44 +37,34 @@ const Register = () => {
       setIsLoading(false);
       return;
     }
+    const data = {
+      firstname, lastname, email, password, password_confirmation
+    }
 
-    // Simulación de registro
-    setTimeout(() => {
-      // Verificar si el usuario ya existe
-      const existingUser = users.find((user) => user.email === email);
+    try {
+      const success = await register(data);
+      console.log("Register - register success:", success);
       
-      if (existingUser) {
+      if (success) {
+        console.log("Login - redirecting to: /dashboard");
+        navigate('/dashboard', { replace: true });
+      } else {
         toast({
           variant: 'destructive',
-          title: 'Error en el registro',
-          description: 'Este correo electrónico ya está registrado.',
+          title: 'Error de inicio de sesión',
+          description: 'Credenciales inválidas.',
         });
-        setIsLoading(false);
-        return;
       }
-      
-      // Crear nuevo usuario (simulado)
-      const newUser = {
-        id: `user${users.length + 1}`,
-        name,
-        email,
-        password,
-      };
-      
-      // En una aplicación real, aquí se enviarían los datos al backend
-      users.push(newUser);
-      
-      // Guardar información de sesión
-      localStorage.setItem('user', JSON.stringify(newUser));
-      
+    } catch (error) {
+      console.error("Login - error:", error);
       toast({
-        title: 'Registro exitoso',
-        description: '¡Bienvenido/a a Mi Línea de Crédito!',
+        variant: 'destructive',
+        title: 'Error de inicio de sesión',
+        description: 'Ocurrió un error durante el inicio de sesión.',
       });
-      
-      navigate('/dashboard');
+    } finally {
       setIsLoading(false);
-    }, 1000);
+    }
   };
 
   return (
@@ -87,15 +83,28 @@ const Register = () => {
         <div className="bg-card border rounded-lg shadow-sm p-6">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <label htmlFor="name" className="text-sm font-medium">
-                Nombre completo
+              <label htmlFor="firstname" className="text-sm font-medium">
+                Nombres
               </label>
               <Input
-                id="name"
+                id="firstname"
                 type="text"
                 placeholder="Tu nombre"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                value={firstname}
+                onChange={(e) => setFirstname(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="lastname" className="text-sm font-medium">
+                Apellidos
+              </label>
+              <Input
+                id="lastname"
+                type="text"
+                placeholder="Tu apellido"
+                value={lastname}
+                onChange={(e) => setLastname(e.target.value)}
                 required
               />
             </div>
@@ -126,15 +135,15 @@ const Register = () => {
               />
             </div>
             <div className="space-y-2">
-              <label htmlFor="confirmPassword" className="text-sm font-medium">
+              <label htmlFor="password_confirmation" className="text-sm font-medium">
                 Confirmar contraseña
               </label>
               <Input
-                id="confirmPassword"
+                id="password_confirmation"
                 type="password"
                 placeholder="••••••••"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                value={password_confirmation}
+                onChange={(e) => setPassword_confirmation(e.target.value)}
                 required
               />
             </div>

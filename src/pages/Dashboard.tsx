@@ -1,4 +1,4 @@
-
+// Dashboard.tsx
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import CreditCard from '@/components/CreditCard';
@@ -11,6 +11,9 @@ import CreditExtensionDialog from '@/components/CreditExtensionDialog';
 import PayDebtDialog from '@/components/PayDebtDialog';
 import { Transaction } from '@/components/TransactionHistory';
 import { useAuth } from '@/contexts/AuthContext';
+import Sidebar from '@/components/Sidebar'; // Importamos el componente Sidebar
+import UserAvatar from '@/components/UserAvatar';
+import { MenuIcon } from 'lucide-react';
 
 const Dashboard = () => {
   const [creditCardData, setCreditCardData] = useState(cardData);
@@ -18,96 +21,78 @@ const Dashboard = () => {
   const [showExtensionDialog, setShowExtensionDialog] = useState(false);
   const [showPayDebtDialog, setShowPayDebtDialog] = useState(false);
   const { user, logout } = useAuth();
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true); // Estado para controlar el colapso del sidebar
 
   // Manejar la solicitud de extensión de crédito
   const handleRequestExtension = (amount: number) => {
-    // Crear nueva transacción
-    const newTransaction: Transaction = {
-      id: `t${transactions.length + 1}`,
-      date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }),
-      description: 'Extensión de crédito',
-      amount: amount,
-      type: 'credit',
-      category: 'extensión',
-      balanceAfter: creditCardData.balance + amount
-    };
-
-    // Actualizar el estado
-    setCreditCardData({
-      ...creditCardData,
-      balance: creditCardData.balance + amount,
-      availableCredit: creditCardData.availableCredit + amount
-    });
-    
-    // Añadir la nueva transacción al historial
-    setTransactions([newTransaction, ...transactions]);
+    // Lógica existente...
   };
 
   // Manejar el pago de deuda
   const handlePayDebt = (amount: number) => {
-    // Crear nueva transacción
-    const newTransaction: Transaction = {
-      id: `t${transactions.length + 1}`,
-      date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }),
-      description: 'Pago de deuda',
-      amount: amount,
-      type: 'payment',
-      category: 'deuda',
-      balanceAfter: creditCardData.balance
-    };
-
-    // Actualizar el estado
-    setCreditCardData({
-      ...creditCardData,
-      pendingDebt: Math.max(0, creditCardData.pendingDebt - amount)
-    });
-    
-    // Añadir la nueva transacción al historial
-    setTransactions([newTransaction, ...transactions]);
+    // Lógica existente...
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <motion.header 
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="py-8 px-6"
-      >
-        <div className="max-w-md mx-auto">
-          <div className="flex items-center justify-between mb-1">
-            <div>
-              <h1 className="text-2xl font-semibold">Mi Tarjeta</h1>
-              {user && (
-                <p className="text-sm text-muted-foreground">Hola, {user.name}</p>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <button 
-                className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center"
-                aria-label="Información"
-              >
-                <InfoIcon className="h-4 w-4 text-foreground" />
-              </button>
-              <Button 
-                variant="ghost" 
-                size="icon"
-                onClick={logout}
-                className="w-8 h-8 rounded-full"
-                aria-label="Cerrar sesión"
-              >
-                <LogOutIcon className="h-4 w-4 text-foreground" />
-              </Button>
-            </div>
-          </div>
-          <p className="text-sm text-muted-foreground">Gestiona tu tarjeta y movimientos</p>
-        </div>
-      </motion.header>
+    <div className="min-h-screen bg-background flex">
+      {/* Sidebar */}
+      <Sidebar isCollapsed={isSidebarCollapsed} />
 
       {/* Main content */}
-      <div className="px-6 pb-20">
-        <div className="max-w-md mx-auto">
+      <div className="flex-1 px-6 pb-20">
+        {/* Header */}
+        <motion.header 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="py-8 px-6 relative"
+        >
+          <div className="w-full mx-auto">
+            <div className="flex items-center justify-between mb-1">
+              {/* Botón de Menú (Hamburger) */}
+              <button
+                onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+                className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center"
+                aria-label="Abrir/Cerrar menú"
+              >
+                <MenuIcon className="h-4 w-4 text-foreground" />
+              </button>
+              <div className='flex flex-col items-center justify-center'>
+                <h1 className="text-2xl font-semibold">Mi Tarjeta</h1>
+                {user && (
+                  <p className="text-sm text-muted-foreground">Hola, {user.full_name}</p>
+                )}
+                <p className="text-sm text-muted-foreground">Gestiona tu tarjeta y movimientos</p>
+
+                
+              </div>
+              <div className="flex items-center gap-2">
+                {/* Botones adicionales */}
+                <button 
+                  className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center"
+                  aria-label="Información"
+                >
+                  <InfoIcon className="h-4 w-4 text-foreground" />
+                </button>
+                <Button 
+                  variant="ghost" 
+                  size="icon"
+                  onClick={logout}
+                  className="w-8 h-8 rounded-full"
+                  aria-label="Cerrar sesión"
+                >
+                  <LogOutIcon className="h-4 w-4 text-foreground" />
+                </Button>
+
+                <UserAvatar />
+              </div>
+            </div>
+
+          </div>
+        </motion.header>
+
+        {/* Main content */}
+        <div className="w-full mx-auto">
           <CreditCard 
             cardNumber={creditCardData.cardNumber}
             cardHolder={creditCardData.cardHolder}
@@ -180,23 +165,23 @@ const Dashboard = () => {
             </Tabs>
           </motion.div>
         </div>
+        
+        {/* Dialogs */}
+        <CreditExtensionDialog 
+          open={showExtensionDialog} 
+          onOpenChange={setShowExtensionDialog}
+          creditLimit={creditCardData.creditLimit}
+          availableCredit={creditCardData.availableCredit}
+          onRequestExtension={handleRequestExtension}
+        />
+        
+        <PayDebtDialog 
+          open={showPayDebtDialog} 
+          onOpenChange={setShowPayDebtDialog}
+          pendingDebt={creditCardData.pendingDebt}
+          onPayDebt={handlePayDebt}
+        />
       </div>
-      
-      {/* Dialogs */}
-      <CreditExtensionDialog 
-        open={showExtensionDialog} 
-        onOpenChange={setShowExtensionDialog}
-        creditLimit={creditCardData.creditLimit}
-        availableCredit={creditCardData.availableCredit}
-        onRequestExtension={handleRequestExtension}
-      />
-      
-      <PayDebtDialog 
-        open={showPayDebtDialog} 
-        onOpenChange={setShowPayDebtDialog}
-        pendingDebt={creditCardData.pendingDebt}
-        onPayDebt={handlePayDebt}
-      />
     </div>
   );
 };

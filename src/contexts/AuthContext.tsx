@@ -2,13 +2,22 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
-import { User } from '@/lib/data';
+// import { User } from '@/lib/data';
+import {User} from '@/types/User'
 import axiosInstance from '@/config/axiosInstance';
+
+interface RegisterCredentials {
+  firstname: string;
+  lastname: string;
+  email: string;
+  password: string;
+  password_c: string;
+}
 
 interface AuthContextType {
   user: User | null;
   login: (email: string, password: string) => Promise<boolean>;
-  register: (name: string, email: string, password: string) => Promise<boolean>;
+  register: (credentials: RegisterCredentials) => Promise<boolean>;
   logout: () => void;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -20,7 +29,7 @@ export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
     throw new Error('useAuth debe ser usado dentro de un AuthProvider');
-  }
+  } 
   return context;
 };
 
@@ -72,7 +81,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     
     try {
       // Realizar la solicitud POST al endpoint de login usando Axios
-      const response = await axiosInstance.post('/auth/login', { email, password });
+      const response = await axiosInstance.post('/login', { email, password });
       
       // Verificar que la respuesta tenga la estructura esperada
       if (response && response.data && response.data.user) {
@@ -86,7 +95,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
         toast({
           title: 'Inicio de sesión exitoso',
-          description: `Bienvenido/a de nuevo, ${response.data.user.name}`,
+          description: `Bienvenido/a de nuevo, ${response.data.user.full_name}`,
         });
         
         setIsLoading(false);
@@ -109,59 +118,48 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   // Método de registro
-  const register = async (name: string, email: string, password: string): Promise<boolean> => {
+  const register = async (credentials: RegisterCredentials): Promise<boolean> => {
     setIsLoading(true);
+
+    console.log('register')
     
-    return new Promise((resolve) => {
-      // Simular una petición al servidor
-      setTimeout(() => {
-        try {
-          const existingUser = (window as any).users?.find(
-            (u: User) => u.email === email
-          );
-          
-          if (existingUser) {
-            toast({
-              variant: 'destructive',
-              title: 'Error en el registro',
-              description: 'Este correo electrónico ya está registrado.',
-            });
-            resolve(false);
-          } else {
-            const newUser = {
-              id: `user${Date.now()}`,
-              name,
-              email,
-              password,
-            };
-            
-            // En una aplicación real, aquí se enviarían los datos al backend
-            if (Array.isArray((window as any).users)) {
-              (window as any).users.push(newUser);
-            }
-            
-            setUser(newUser);
-            localStorage.setItem('user', JSON.stringify(newUser));
-            
-            toast({
-              title: 'Registro exitoso',
-              description: '¡Bienvenido/a a Mi Línea de Crédito!',
-            });
-            
-            resolve(true);
-          }
-        } catch (error) {
-          toast({
-            variant: 'destructive',
-            title: 'Error en el registro',
-            description: 'Ha ocurrido un error inesperado. Por favor, inténtalo de nuevo.',
-          });
-          resolve(false);
-        } finally {
-          setIsLoading(false);
+    try {
+      // Realizar la solicitud POST al endpoint de login usando Axios
+      const response = await axiosInstance.post('/register', credentials);
+      
+      // Verificar que la respuesta tenga la estructura esperada
+      if (response && response.data && response.data.user) {
+        // Guardar el usuario y el token
+        localStorage.setItem('user', JSON.stringify(response.data.user));
+        if (response.data.token) {
+          localStorage.setItem('token', response.data.token);
         }
-      }, 1000);
-    });
+        
+        setUser(response.data.user);
+        
+        toast({
+          title: 'Inicio de sesión exitoso',
+          description: `Bienvenido/a de nuevo, ${response.data.user.full_name}`,
+        });
+        
+        setIsLoading(false);
+        return true;
+      } 
+      
+      throw new Error('Respuesta inválida del servidor');
+      
+    } catch (error) {
+      console.error('Error durante el login:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error de inicio de sesión',
+        description: 'Credenciales inválidas o error de conexión.',
+      });
+      
+      setIsLoading(false);
+      return false;
+    }
+    // });
   };
 
   // Método de cierre de sesión

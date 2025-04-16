@@ -119,7 +119,9 @@ export const transactionData: Transaction[] = [
 // Mock usuarios (para la autenticación)
 export interface User {
   id: string;
-  name: string;
+  firstname: string;
+  lastname: string;
+  full_name: string;
   email: string;
   password: string;
 }
@@ -127,7 +129,9 @@ export interface User {
 export const users: User[] = [
   {
     id: 'user1',
-    name: 'Laura Martínez',
+    firstname: 'Laura',
+    lastname: 'Martínez',
+    full_name: 'Laura Martínez',
     email: 'laura@ejemplo.com',
     password: '123456',
   },
