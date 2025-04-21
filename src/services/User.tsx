@@ -1,39 +1,59 @@
-// ./services/User.tsx
-import { useState } from 'react';
 import { toast } from '@/hooks/use-toast';
-import { User } from '@/types/User';
 import axiosInstance from '@/config/axiosInstance';
+import { useAuth } from '@/contexts/AuthContext';
 
-export const useUpdateProfile = () => {
-  const [user, setUser] = useState<User | null>(null);
+export const UserService = () => {
+  const { user, updateUser } = useAuth();
 
-  const update = async (userData: User): Promise<boolean> => {
+  const update = async (userData: FormData): Promise<{
+    success: boolean;
+    errors?: Record<string, string[]>;
+    message?: string;
+  }> => {
     try {
-      const response = await axiosInstance.post('/auth/update-profile', userData,{ headers: {
-        'Content-Type': 'multipart/form-data'
-      }});
-
-      if (response && response.data && response.data.user) {
-        localStorage.setItem('user', JSON.stringify(response.data.user));
-        setUser(response.data.user);
-
-        toast({
-          title: 'Éxito!',
-          description: `${response.data.message}, ${response.data.user.full_name}`,
-        });
-
-        return true;
-      }
-    } catch (error) {
-      console.error("Error al actualizar el perfil:", error);
-      toast({
-        title: 'Lo siento!',
-        description: `El perfil no pudo ser actualizado`,
+      const response = await axiosInstance.post('/auth/update-profile', userData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
       });
+
+      if (response?.data?.user) {
+        updateUser(response.data.user);
+        return {
+          success: true,
+          message: response.data.message
+        };
+      }
+    } catch (error: any) {
+      console.error("Error al actualizar el perfil:", error);
+      
+      if (error.response?.data?.errors) {
+        // Retornamos los errores de validación para manejarlos en el componente
+        return {
+          success: false,
+          errors: error.response.data.errors
+        };
+      }
+
+      // Error genérico
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Error al actualizar el perfil'
+      };
     }
 
-    return false;
+    return { success: false, message: 'Error desconocido' };
   };
 
-  return { user, update };
+  const getCards = async () => {
+    try {
+      const response = await axiosInstance.get('/auth/user-cards');
+      return response?.data?.cards || [];
+    } catch (error) {
+      console.error("Error al recuperar las tarjetas:", error);
+      throw error; // Dejamos que el componente maneje este error
+    }
+  };
+
+  return { update, getCards };
 };

@@ -29,16 +29,14 @@ const Login = () => {
         console.log("Login - redirecting to: /dashboard");
         navigate('/dashboard', { replace: true });
       } else {
-        toast({
-          variant: 'destructive',
+        toast.error({
           title: 'Error de inicio de sesión',
           description: 'Credenciales inválidas.',
         });
       }
     } catch (error) {
       console.error("Login - error:", error);
-      toast({
-        variant: 'destructive',
+      toast.error({
         title: 'Error de inicio de sesión',
         description: 'Ocurrió un error durante el inicio de sesión.',
       });

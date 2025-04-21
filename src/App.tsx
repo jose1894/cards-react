@@ -16,6 +16,7 @@ const queryClient = new QueryClient();
 
 // Exportar users a window para acceso simulado
 import { users } from "@/lib/data";
+import { SidebarProvider } from "./contexts/SidebarContext";
 (window as any).users = users;
 
 const App = () => (
@@ -33,8 +34,9 @@ const App = () => (
               path="/dashboard" 
               element={
                 <ProtectedRoute>
-                  <Dashboard />
-
+                  <SidebarProvider>
+                    <Dashboard />
+                  </SidebarProvider>
                 </ProtectedRoute>
               } 
             />
@@ -42,7 +44,9 @@ const App = () => (
               path="/profile" 
               element={
                 <ProtectedRoute>
-                  <Profile />
+                  <SidebarProvider>
+                    <Profile />
+                  </SidebarProvider>
                 </ProtectedRoute>
               } 
             />

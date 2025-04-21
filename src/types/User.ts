@@ -2,6 +2,7 @@
 export interface User {
   id?: number; // ID del usuario (opcional, ya que puede ser generado por la base de datos)
   image?: string | null; // URL o ruta de la imagen de avatar (opcional)
+  image_url?: string | null; // URL o ruta de la imagen de avatar (opcional)
   document_type?: 'V' | 'J' | 'G' | null; // Tipo de documento: Natural, Jurídica, Gubernamental (opcional)
   document_number?: string | null; // Número de documento (opcional)
   firstname: string; // Nombre del usuario (requerido)

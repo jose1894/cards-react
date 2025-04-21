@@ -11,13 +11,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const { isAuthenticated, isLoading, user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  
-  // Para depuración
-  console.log("ProtectedRoute - isAuthenticated:", isAuthenticated);
-  console.log("ProtectedRoute - isLoading:", isLoading);
-  console.log("ProtectedRoute - current location:", location.pathname);
-  console.log("ProtectedRoute - user:", user);
-  
+
   // Verificar autenticación con efecto para asegurar navegación
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -37,11 +31,8 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   
   if (!isAuthenticated) {
     // Redirigir al login si no está autenticado
-    console.log("ProtectedRoute - redirecting to login");
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
-  
-  console.log("ProtectedRoute - rendering children");
   return <>{children}</>;
 };
 

@@ -4,11 +4,11 @@ import { HOST_URL } from '@/config/config';
 
 const UserAvatar = () => {
   const { user } = useAuth();
-  const [avatarPreview, setAvatarPreview] = useState(user.image); 
+  const [avatarPreview, setAvatarPreview] = useState(user.image_url); 
 
   return (
     avatarPreview ? (
-                  <img src={HOST_URL + '/' + avatarPreview} alt="Avatar" className="w-8 h-8 object-cover rounded-full" />
+                  <img src={avatarPreview} alt="Avatar" className="w-8 h-8 object-cover rounded-full" />
                 ) : (<></>)
   )
 }

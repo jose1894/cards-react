@@ -15,22 +15,26 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { es } from 'date-fns/locale'; // Localización en español
-import { useUpdateProfile } from '@/services/User'; // Importamos el custom hook
+import { UserService } from '@/services/User'; // Importamos el custom hook
 import { HOST_URL } from '@/config/config';
 import UserAvatar from '@/components/UserAvatar';
+import PageHeader from '@/components/PageHeader';
+import { useSidebar } from '@/contexts/SidebarContext';
+import { toast } from '@/hooks/use-toast';
 
 const Profile = () => {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true); // Estado para controlar el colapso del sidebar
-  const { user, logout } = useAuth();
-  const { update } = useUpdateProfile(); // Usamos el custom hook
+  const { user, logout, updateUser } = useAuth();
+  const { update } = UserService(); // Usamos el custom hook
   const fileInput = useRef<HTMLInputElement>(null);
+  const { isSidebarCollapsed, toggleSidebar } = useSidebar(); 
 
   if (!user) {
     return <div>Cargando perfil...</div>;
   }
 
-  const [formData, setFormData] = useState({
+  const [formDataState, setFormDataState] = useState({
     image: user.image || null,
+    image_url: user.image_url || null,
     document_type: user.document_type || 'V',
     document_number: user.document_number || '',
     firstname: user.firstname || '',
@@ -43,68 +47,117 @@ const Profile = () => {
     address: user.address || '',
   });
 
-  const [avatarPreview, setAvatarPreview] = useState(user.image); // Previsualización de la imagen de avatar
+  // Estado para la vista previa del avatar
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(
+    user.image_url || null // Inicializa con user.image_url si existe, o null si no
+  );
   const [isDragging, setIsDragging] = useState(false); // Estado para indicar si se está arrastrando un archivo
+
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData((prevData) => ({
+    setFormDataState((prevData) => ({
       ...prevData,
       [name]: value,
     }));
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const file = e.target.files?.[0]; // Obtiene el primer archivo seleccionado
     if (file) {
-      const reader = new FileReader();
+      const reader = new FileReader(); // Crea un lector de archivos
       reader.onload = () => {
-        setAvatarPreview(reader.result as string);
+        setAvatarPreview(reader.result as string); // Actualiza la vista previa
       };
-      reader.readAsDataURL(file);
-      setFormData((prevData) => ({
+      reader.readAsDataURL(file); // Lee el archivo como una URL de datos
+      setFormDataState((prevData) => ({
         ...prevData,
-        image: file,
+        image: file, // Actualiza el estado del formulario con el archivo
       }));
     }
   };
 
   const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    setIsDragging(true);
+    setIsDragging(true); // Activa el estado de arrastre
   };
-
+  
   const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    setIsDragging(false);
+    setIsDragging(false); // Desactiva el estado de arrastre
   };
-
+  
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    setIsDragging(false);
-
-    const files = e.dataTransfer.files;
+    setIsDragging(false); // Desactiva el estado de arrastre
+    const files = e.dataTransfer.files; // Obtiene los archivos soltados
     if (files && files.length > 0) {
-      const file = files[0];
-      const reader = new FileReader();
+      const file = files[0]; // Obtiene el primer archivo
+      const reader = new FileReader(); // Crea un lector de archivos
       reader.onload = () => {
-        setAvatarPreview(reader.result as string);
+        setAvatarPreview(reader.result as string); // Actualiza la vista previa
       };
-      reader.readAsDataURL(file);
+      reader.readAsDataURL(file); // Lee el archivo como una URL de datos
+      setFormDataState((prevData) => ({
+        ...prevData,
+        image: file, // Actualiza el estado del formulario con el archivo
+      }));
     }
   };
 
+  // Función para manejar el envío del formulario
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Llamar a la función `update` del custom hook
-    const success = await update(formData);
+    setFieldErrors({}); // Limpiar errores anteriores
+
+    // Convertir formData a FormData para enviar archivos
+    const formData = new FormData();
+    Object.entries(formDataState).forEach(([key, value]) => {
+      if (value !== null && value !== undefined) {
+        formData.append(key, value);
+      }
+    });
+
+    const { success, errors, message } = await update(formData);
 
     if (success) {
-      console.log('Perfil actualizado exitosamente');
+      toast.success({
+        title: 'Éxito!',
+        description: message || 'Perfil actualizado exitosamente',
+      });
     } else {
-      console.log('Error al actualizar el perfil');
+      if (errors) {
+        // Procesar errores de validación del backend
+        const newFieldErrors: Record<string, string> = {};
+        
+        Object.entries(errors).forEach(([field, messages]) => {
+          // Tomamos solo el primer mensaje de error por campo
+          newFieldErrors[field] = messages[0];
+        });
+
+        setFieldErrors(newFieldErrors);
+        
+        // Mostrar mensaje general de error de validación
+        toast.error({
+          title: 'Error de validación',
+          description: 'Por favor corrige los campos marcados',
+        });
+      } else {
+        // Error genérico
+        toast.error({
+          title: 'Error!',
+          description: message || 'No se pudo actualizar el perfil',
+        });
+      }
     }
-    
+  }
+
+  // Función auxiliar para obtener clases de error
+  const getFieldClasses = (fieldName: string) => {
+    return fieldErrors[fieldName] 
+      ? 'border-red-500 focus:ring-red-500 focus:border-red-500' 
+      : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500';
   };
 
   return (
@@ -115,95 +168,54 @@ const Profile = () => {
       {/* Main content */}
       <div className="flex-1 px-6 pb-20">
         {/* Header */}
-        <motion.header
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="py-8 px-6 relative"
-        >
-          <div className="w-full mx-auto">
-            <div className="flex items-center justify-between mb-1">
-              {/* Botón de Menú (Hamburger) */}
-              <button
-                onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-                className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center"
-                aria-label="Abrir/Cerrar menú"
-              >
-                <MenuIcon className="h-4 w-4 text-foreground" />
-              </button>
-
-              {/* Información del Usuario */}
-              <div className="flex flex-col items-center justify-center">
-                <h1 className="text-2xl font-semibold">Editar Perfil</h1>
-                <p className="text-sm text-muted-foreground">Hola, {user.full_name}</p>
-                <p className="text-sm text-muted-foreground">Gestiona tu perfil de usuario</p>
-              </div>
-
-              {/* Botones adicionales */}
-              <div className="flex items-center gap-2">
-                <button
-                  className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center"
-                  aria-label="Información"
-                >
-                  <InfoIcon className="h-4 w-4 text-foreground" />
-                </button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={logout}
-                  className="w-8 h-8 rounded-full"
-                  aria-label="Cerrar sesión"
-                >
-                  <LogOutIcon className="h-4 w-4 text-foreground" />
-                </Button>
-
-                <UserAvatar />
-              </div>
-            </div>
-          </div>
-        </motion.header>
+        <PageHeader>
+          <h1 className="text-2xl font-semibold">Editar Perfil</h1>
+          <p className="text-sm text-muted-foreground">Hola, {user.full_name}</p>
+          <p className="text-sm text-muted-foreground">Gestiona tu perfil de usuario</p>
+        </PageHeader>
 
         {/* Formulario de Perfil */}
         <div className="w-full mx-auto bg-card rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow">
           {/* Sección de Avatar */}
           <div className="mb-8">
-          <label htmlFor="image" className="block text-sm font-medium text-gray-700">
-            Avatar
-          </label>
-          <div
-            onDragOver={(e) => e.preventDefault()}
-            onDragEnter={handleDragEnter}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            onClick={() => fileInput.current?.click()} // Simula un clic en el input[type="file"]
-            className={cn(
-              "mt-1 relative flex items-center justify-center w-24 h-24 border-2 border-dashed rounded-md bg-gray-100 cursor-pointer",
-              isDragging && "border-4 border-blue-500" // Estilo cuando se está arrastrando
-            )}
-            className={cn(
-              "mt-1 relative flex items-center justify-center w-24 h-24 border-2 border-dashed rounded-md bg-gray-100 cursor-pointer",
-              isDragging && "border-4 border-blue-500" // Estilo cuando se está arrastrando
-            )}
-          >
-            {avatarPreview ? (
-              <img src={HOST_URL + '/' + avatarPreview} alt="Avatar" className="w-full h-full object-cover rounded-md" />
-            ) : (
-              <div className="flex flex-col items-center justify-center h-full">
-                <AiOutlineCloudUpload className="text-3xl text-gray-400" />
-                <p className="text-xs text-gray-500">Arrastra y suelta una imagen aquí</p>
-              </div>
+            <label htmlFor="image" className="block text-sm font-medium text-gray-700">
+              Avatar
+            </label>
+            <div
+              onDragOver={(e) => e.preventDefault()}
+              onDragEnter={handleDragEnter}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              onClick={() => fileInput.current?.click()} // Simula un clic en el input[type="file"]
+              className={cn(
+                "mt-1 relative flex items-center justify-center w-24 h-24 border-2 border-dashed rounded-md bg-gray-100 cursor-pointer",
+                isDragging && "border-4 border-blue-500" // Estilo cuando se está arrastrando
+              )}
+            >
+              {avatarPreview ? (
+                <img src={avatarPreview} alt="Avatar" className="w-full h-full object-cover rounded-md" />
+              ) : (
+                <div className="flex flex-col items-center justify-center h-full">
+                  <AiOutlineCloudUpload className="text-3xl text-gray-400" />
+                  <p className="text-xs text-gray-500">Arrastra y suelta una imagen aquí</p>
+                </div>
+              )}
+
+
+            </div>
+            {/* Botón oculto para abrir el explorador de archivos */}
+            <input
+              ref={fileInput}
+              id="image"
+              type="file"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="sr-only"
+            />
+            {fieldErrors.image && (
+              <p className="mt-1 text-sm text-red-600">{fieldErrors.image}</p>
             )}
           </div>
-          {/* Botón oculto para abrir el explorador de archivos */}
-          <input
-            ref={fileInput}
-            id="image"
-            type="file"
-            accept="image/*"
-            onChange={handleFileChange}
-            className="sr-only"
-          />
-        </div>
 
           {/* Formulario de Edición */}
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -221,11 +233,14 @@ const Profile = () => {
                     name="firstname"
                     type="text"
                     placeholder="Nombres"
-                    value={formData.firstname}
+                    value={formDataState.firstname}
                     onChange={handleInputChange}
                     required
-                    className="border border-gray-300 bg-white"
+                    className={`border border-gray-300 bg-white ${getFieldClasses('firstname')}`}
                   />
+                  {fieldErrors.firstname && (
+                      <p className="mt-1 text-sm text-red-600">{fieldErrors.firstname}</p>
+                    )}
                 </div>
                 <div className='space-y-2'>
                   <label htmlFor="lastname" className="text-sm font-medium">
@@ -236,11 +251,14 @@ const Profile = () => {
                     name="lastname"
                     type="text"
                     placeholder="Apellidos"
-                    value={formData.lastname}
+                    value={formDataState.lastname}
                     onChange={handleInputChange}
                     required
-                    className="border border-gray-300 bg-white"
+                    className={`border border-gray-300 bg-white ${getFieldClasses('lastname')}`}
                   />
+                  {fieldErrors.lastname && (
+                    <p className="mt-1 text-sm text-red-600">{fieldErrors.lastname}</p>
+                  )}
                 </div>
               </div>
 
@@ -257,15 +275,13 @@ const Profile = () => {
                   <Select
                     id="gender"
                     name="gender"
-                    value={formData.gender}
+                    value={formDataState.gender}
                     onValueChange={(value) =>
-                      setFormData((prevData) => ({ ...prevData, gender: value }))
+                      setFormDataState((prevData) => ({ ...prevData, gender: value }))
                     }
-
                   >
-                    <SelectTrigger
-                       className="border border-gray-300 bg-white">
-                      <SelectValue placeholder="Selecciona un tipo de documento" />
+                    <SelectTrigger className={`bg-white ${getFieldClasses('gender')}`}>
+                      <SelectValue placeholder="Selecciona un género" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="male">Masculino</SelectItem>
@@ -273,6 +289,9 @@ const Profile = () => {
                       <SelectItem value="other">Otro</SelectItem>
                     </SelectContent>
                   </Select>
+                  {fieldErrors.gender && (
+                    <p className="mt-1 text-sm text-red-600">{fieldErrors.gender}</p>
+                  )}
                 </div>
                 {/* Número de Documento */}
                 <div className='space-y-2'>
@@ -283,28 +302,28 @@ const Profile = () => {
                     <DatePicker
                       showMonthDropdown
                       showYearDropdown
-                      selected={formData.date_of_birth ? new Date(formData.date_of_birth) : null}
+                      selected={formDataState.date_of_birth ? new Date(formDataState.date_of_birth) : null}
                       onChange={(date: Date | null) =>
-                        setFormData((prevData) => ({
+                        setFormDataState((prevData) => ({
                           ...prevData,
                           date_of_birth: date ? date.toISOString().split('T')[0] : '',
                         }))
                       }
                       dateFormat="dd/MM/yyyy"
-                      locale={es} // Localización en español
+                      locale={es}
                       placeholderText="Selecciona una fecha"
                       className={cn(
-                        "block w-full py-2 px-3 border border-gray-300 bg-white rounded-md shadow-sm sm:text-sm",
-                        "pr-10"
+                        "border border-gray-300 bg-white block w-full py-2 px-3 rounded-md shadow-sm sm:text-sm pr-10",
+                        fieldErrors.date_of_birth ? "border-red-500" : "border-gray-300"
                       )}
                       wrapperClassName="w-full"
-                      maxDate={new Date()} // Fecha máxima: hoy
+                      maxDate={new Date()}
                     />
-                    <CalendarIcon
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none"
-                      aria-hidden="true"
-                    />
+                    <CalendarIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
                   </div>
+                  {fieldErrors.date_of_birth && (
+                    <p className="mt-1 text-sm text-red-600">{fieldErrors.date_of_birth}</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -321,9 +340,9 @@ const Profile = () => {
                   <Select
                     id="document_type"
                     name="document_type"
-                    value={formData.document_type}
+                    value={formDataState.document_type}
                     onValueChange={(value) =>
-                      setFormData((prevData) => ({ ...prevData, document_type: value }))
+                      setFormDataState((prevData) => ({ ...prevData, document_type: value }))
                     }
 
                   >
@@ -337,6 +356,9 @@ const Profile = () => {
                       <SelectItem value="G">Gubernamental (G)</SelectItem>
                     </SelectContent>
                   </Select>
+                  {fieldErrors.document_type && (
+                    <p className="mt-1 text-sm text-red-600">{fieldErrors.document_type}</p>
+                  )}
                 </div>
                 {/* Número de Documento */}
                 <div className='space-y-2'>
@@ -348,11 +370,14 @@ const Profile = () => {
                     name="document_number"
                     type="text"
                     placeholder="CI/RIF"
-                    value={formData.document_number}
+                    value={formDataState.document_number}
                     onChange={handleInputChange}
                     required
-                    className="border border-gray-300 bg-white"
+                    className={`bg-white ${getFieldClasses('document_number')}`}
                   />
+                  {fieldErrors.document_number && (
+                    <p className="mt-1 text-sm text-red-600">{fieldErrors.document_number}</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -370,11 +395,14 @@ const Profile = () => {
                     name="email"
                     type="email"
                     placeholder="Correo"
-                    value={formData.email}
+                    value={formDataState.email}
                     onChange={handleInputChange}
                     readOnly
-                    className="border border-gray-300 disabled"
+                    className={`bg-white ${getFieldClasses('email')}`}
                   />
+                  {fieldErrors.email && (
+                    <p className="mt-1 text-sm text-red-600">{fieldErrors.email}</p>
+                  )}
                 </div>
                 {/* Teléfono */}
                 <div className='space-y-2'>
@@ -386,11 +414,14 @@ const Profile = () => {
                     name="phone_number"
                     type="text"
                     placeholder=""
-                    value={formData.phone_number}
+                    value={formDataState.phone_number}
                     onChange={handleInputChange}
                     required
-                    className="border border-gray-300 bg-white"
+                    className={`bg-white ${getFieldClasses('phone_number')}`}
                   />
+                  {fieldErrors.phone_number && (
+                    <p className="mt-1 text-sm text-red-600">{fieldErrors.phone_number}</p>
+                  )}
                 </div>
 
                 {/* Municipio */}
@@ -403,9 +434,9 @@ const Profile = () => {
                   <Select
                     id="municipality"
                     name="municipality"
-                    value={formData.municipality}
+                    value={formDataState.municipality}
                     onValueChange={(value) =>
-                      setFormData((prevData) => ({ ...prevData, municipality: value }))
+                      setFormDataState((prevData) => ({ ...prevData, municipality: value }))
                     }
 
                   >
@@ -417,6 +448,9 @@ const Profile = () => {
                       <SelectItem value="1">Valencia</SelectItem>
                     </SelectContent>
                   </Select>
+                  {fieldErrors.municipality && (
+                    <p className="mt-1 text-sm text-red-600">{fieldErrors.municipality}</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -431,7 +465,7 @@ const Profile = () => {
                     id="address"
                     name="address"
                     placeholder="Dirección"
-                    value={formData.address}
+                    value={formDataState.address}
                     onChange={handleInputChange}
                     required
                     className="border border-gray-300 bg-white"

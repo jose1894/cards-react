@@ -14,7 +14,7 @@ const Sidebar = ({ isCollapsed }: SidebarProps) => {
   
   return (
     <div
-      className={`min-h-screen bg-[#7a0404] text-white transition-all duration-300 flex flex-col w-20 md:w64 ${
+      className={`min-h-screen bg-[#7a0404] text-white transition-all duration-300 flex flex-col ${
         isCollapsed ? 'w-20' : 'w-64'
       }`}
     >

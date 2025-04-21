@@ -19,6 +19,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<boolean>;
   register: (credentials: RegisterCredentials) => Promise<boolean>;
   logout: () => void;
+  updateUser: (user: User) => void,
   isAuthenticated: boolean;
   isLoading: boolean;
 }
@@ -69,6 +70,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     checkAuth();
   }, []);
 
+  const updateUser = (updatedUser: User) => {
+    setUser(updatedUser); // Actualiza el estado del usuario
+    localStorage.removeItem('user');
+    localStorage.setItem('user', JSON.stringify(updatedUser)); // Actualiza el localStorage
+  };
+
+
   // Effect para manejar la navegación cuando el usuario cambia
   useEffect(() => {
     if (user && location.pathname === '/login') {
@@ -93,7 +101,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
         setUser(response.data.user);
         
-        toast({
+        toast.success({
           title: 'Inicio de sesión exitoso',
           description: `Bienvenido/a de nuevo, ${response.data.user.full_name}`,
         });
@@ -104,10 +112,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       
       throw new Error('Respuesta inválida del servidor');
       
-    } catch (error) {
+    } catch (error) {s
       console.error('Error durante el login:', error);
-      toast({
-        variant: 'destructive',
+      toast.error({
         title: 'Error de inicio de sesión',
         description: 'Credenciales inválidas o error de conexión.',
       });
@@ -137,7 +144,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
         setUser(response.data.user);
         
-        toast({
+        toast.success({
           title: 'Inicio de sesión exitoso',
           description: `Bienvenido/a de nuevo, ${response.data.user.full_name}`,
         });
@@ -150,8 +157,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       
     } catch (error) {
       console.error('Error durante el login:', error);
-      toast({
-        variant: 'destructive',
+      toast.error({
         title: 'Error de inicio de sesión',
         description: 'Credenciales inválidas o error de conexión.',
       });
@@ -167,7 +173,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     localStorage.removeItem('user');
     localStorage.removeItem('token');
     setUser(null);
-    toast({
+    toast.success({
       title: 'Sesión cerrada',
       description: 'Has cerrado sesión correctamente.',
     });
@@ -185,6 +191,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         logout,
         isAuthenticated,
         isLoading,
+        updateUser
       }}
     >
       {children}

@@ -23,98 +23,99 @@ export const cardData: CreditCardData = {
 };
 
 // Mock transaction data
-export const transactionData: Transaction[] = [
-  {
-    id: 't1',
-    date: '12 Oct 2023',
-    description: 'Depósito Nómina',
-    amount: 1850.00,
-    type: 'income',
-    category: 'salario',
-    balanceAfter: 3254.67
-  },
-  {
-    id: 't2',
-    date: '10 Oct 2023',
-    description: 'Mercadona S.A.',
-    amount: 78.35,
-    type: 'expense',
-    category: 'alimentación',
-    balanceAfter: 1404.67
-  },
-  {
-    id: 't3',
-    date: '08 Oct 2023',
-    description: 'Netflix',
-    amount: 12.99,
-    type: 'expense',
-    category: 'entretenimiento',
-    balanceAfter: 1483.02
-  },
-  {
-    id: 't4',
-    date: '07 Oct 2023',
-    description: 'El Corte Inglés',
-    amount: 156.78,
-    type: 'expense',
-    category: 'ropa',
-    balanceAfter: 1496.01
-  },
-  {
-    id: 't5',
-    date: '05 Oct 2023',
-    description: 'Transferencia recibida',
-    amount: 250.00,
-    type: 'income',
-    category: 'transferencia',
-    balanceAfter: 1652.79
-  },
-  {
-    id: 't6',
-    date: '03 Oct 2023',
-    description: 'Extensión de crédito',
-    amount: 500.00,
-    type: 'credit',
-    category: 'extensión',
-    balanceAfter: 1402.79
-  },
-  {
-    id: 't7',
-    date: '01 Oct 2023',
-    description: 'Repsol',
-    amount: 65.43,
-    type: 'expense',
-    category: 'transporte',
-    balanceAfter: 902.79
-  },
-  {
-    id: 't8',
-    date: '28 Sept 2023',
-    description: 'Pago de deuda',
-    amount: 350.00,
-    type: 'payment',
-    category: 'deuda',
-    balanceAfter: 968.22
-  },
-  {
-    id: 't9',
-    date: '25 Sept 2023',
-    description: 'Iberdrola',
-    amount: 84.67,
-    type: 'expense',
-    category: 'servicios',
-    balanceAfter: 1318.22
-  },
-  {
-    id: 't10',
-    date: '22 Sept 2023',
-    description: 'Devolución Hacienda',
-    amount: 327.82,
-    type: 'income',
-    category: 'impuestos',
-    balanceAfter: 1402.89
-  },
-];
+export const transactionData: Transaction[] = [];
+// export const transactionData: Transaction[] = [
+//   {
+//     id: 't1',
+//     date: '12 Oct 2023',
+//     description: 'Depósito Nómina',
+//     amount: 1850.00,
+//     type: 'income',
+//     category: 'salario',
+//     balanceAfter: 3254.67
+//   },
+//   {
+//     id: 't2',
+//     date: '10 Oct 2023',
+//     description: 'Mercadona S.A.',
+//     amount: 78.35,
+//     type: 'expense',
+//     category: 'alimentación',
+//     balanceAfter: 1404.67
+//   },
+//   {
+//     id: 't3',
+//     date: '08 Oct 2023',
+//     description: 'Netflix',
+//     amount: 12.99,
+//     type: 'expense',
+//     category: 'entretenimiento',
+//     balanceAfter: 1483.02
+//   },
+//   {
+//     id: 't4',
+//     date: '07 Oct 2023',
+//     description: 'El Corte Inglés',
+//     amount: 156.78,
+//     type: 'expense',
+//     category: 'ropa',
+//     balanceAfter: 1496.01
+//   },
+//   {
+//     id: 't5',
+//     date: '05 Oct 2023',
+//     description: 'Transferencia recibida',
+//     amount: 250.00,
+//     type: 'income',
+//     category: 'transferencia',
+//     balanceAfter: 1652.79
+//   },
+//   {
+//     id: 't6',
+//     date: '03 Oct 2023',
+//     description: 'Extensión de crédito',
+//     amount: 500.00,
+//     type: 'credit',
+//     category: 'extensión',
+//     balanceAfter: 1402.79
+//   },
+//   {
+//     id: 't7',
+//     date: '01 Oct 2023',
+//     description: 'Repsol',
+//     amount: 65.43,
+//     type: 'expense',
+//     category: 'transporte',
+//     balanceAfter: 902.79
+//   },
+//   {
+//     id: 't8',
+//     date: '28 Sept 2023',
+//     description: 'Pago de deuda',
+//     amount: 350.00,
+//     type: 'payment',
+//     category: 'deuda',
+//     balanceAfter: 968.22
+//   },
+//   {
+//     id: 't9',
+//     date: '25 Sept 2023',
+//     description: 'Iberdrola',
+//     amount: 84.67,
+//     type: 'expense',
+//     category: 'servicios',
+//     balanceAfter: 1318.22
+//   },
+//   {
+//     id: 't10',
+//     date: '22 Sept 2023',
+//     description: 'Devolución Hacienda',
+//     amount: 327.82,
+//     type: 'income',
+//     category: 'impuestos',
+//     balanceAfter: 1402.89
+//   },
+// ];
 
 // Mock usuarios (para la autenticación)
 export interface User {
