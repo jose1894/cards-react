@@ -21,6 +21,7 @@ import UserAvatar from '@/components/UserAvatar';
 import PageHeader from '@/components/PageHeader';
 import { useSidebar } from '@/contexts/SidebarContext';
 import { toast } from '@/hooks/use-toast';
+import ThemeBackground from '@/components/ThemeBackground';
 
 const Profile = () => {
   const { user, logout, updateUser } = useAuth();
@@ -35,7 +36,7 @@ const Profile = () => {
   const [formDataState, setFormDataState] = useState({
     image: user.image || null,
     image_url: user.image_url || null,
-    document_type: user.document_type || 'V',
+    document_type: 'V',
     document_number: user.document_number || '',
     firstname: user.firstname || '',
     lastname: user.lastname || '',
@@ -43,7 +44,7 @@ const Profile = () => {
     date_of_birth: user.date_of_birth ? user.date_of_birth : '',
     email: user.email || '',
     phone_number: user.phone_number || '',
-    municipality: user.municipality ? String(user.municipality) : null, // Convierte a string
+    municipality: user.municipality ? String(user.municipality) : '13', // Convierte a string
     address: user.address || '',
   });
 
@@ -165,325 +166,350 @@ const Profile = () => {
       {/* Sidebar */}
       <Sidebar isCollapsed={isSidebarCollapsed} />
 
-      {/* Main content */}
-      <div className="flex-1 px-6 pb-20">
-        {/* Header */}
-        <PageHeader>
-          <h1 className="text-2xl font-semibold">Editar Perfil</h1>
-          <p className="text-sm text-muted-foreground">Hola, {user.full_name}</p>
-          <p className="text-sm text-muted-foreground">Gestiona tu perfil de usuario</p>
-        </PageHeader>
-
-        {/* Formulario de Perfil */}
-        <div className="w-full mx-auto bg-card rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow">
-          {/* Sección de Avatar */}
-          <div className="mb-8">
-            <label htmlFor="image" className="block text-sm font-medium text-gray-700">
-              Avatar
-            </label>
-            <div
-              onDragOver={(e) => e.preventDefault()}
-              onDragEnter={handleDragEnter}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-              onClick={() => fileInput.current?.click()} // Simula un clic en el input[type="file"]
-              className={cn(
-                "mt-1 relative flex items-center justify-center w-24 h-24 border-2 border-dashed rounded-md bg-gray-100 cursor-pointer",
-                isDragging && "border-4 border-blue-500" // Estilo cuando se está arrastrando
-              )}
+      <ThemeBackground className='flex-1 shadow-lg'>
+        {/* Main content */}
+        <div className="flex-1 px-6 pb-20">
+          {/* Header */}
+          <PageHeader />
+          <motion.div
+            initial={{ opacity: 0, x: -100 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -100 }}
+            transition={{ duration: 0.3 }}
+            className='flex flex-col items-center justify-between my-6'
             >
-              {avatarPreview ? (
-                <img src={avatarPreview} alt="Avatar" className="w-full h-full object-cover rounded-md" />
-              ) : (
-                <div className="flex flex-col items-center justify-center h-full">
-                  <AiOutlineCloudUpload className="text-3xl text-gray-400" />
-                  <p className="text-xs text-gray-500">Arrastra y suelta una imagen aquí</p>
-                </div>
-              )}
 
+            <h1 className="text-2xl font-semibold text-white">Editar Perfil</h1>
+            <p className="text-sm text-muted-foreground">Hola, {user.full_name}</p>
+            <p className="text-sm text-muted-foreground">Gestiona tu perfil de usuario</p>
+          </motion.div>
 
-            </div>
-            {/* Botón oculto para abrir el explorador de archivos */}
-            <input
-              ref={fileInput}
-              id="image"
-              type="file"
-              accept="image/*"
-              onChange={handleFileChange}
-              className="sr-only"
-            />
-            {fieldErrors.image && (
-              <p className="mt-1 text-sm text-red-600">{fieldErrors.image}</p>
-            )}
-          </div>
-
-          {/* Formulario de Edición */}
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Datos Personales */}
-            {/* <div> */}
-              <h2 className="text-lg font-semibold mb-2">Datos Personales</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Nombre y Apellido */}
-                <div className="space-y-2">
-                  <label htmlFor="email" className="text-sm font-medium">
-                    Nombres
-                  </label>
-                  <Input
-                    id="firstname"
-                    name="firstname"
-                    type="text"
-                    placeholder="Nombres"
-                    value={formDataState.firstname}
-                    onChange={handleInputChange}
-                    required
-                    className={`border border-gray-300 bg-white ${getFieldClasses('firstname')}`}
-                  />
-                  {fieldErrors.firstname && (
-                      <p className="mt-1 text-sm text-red-600">{fieldErrors.firstname}</p>
-                    )}
-                </div>
-                <div className='space-y-2'>
-                  <label htmlFor="lastname" className="text-sm font-medium">
-                    Apellidos
-                  </label>
-                  <Input
-                    id="lastname"
-                    name="lastname"
-                    type="text"
-                    placeholder="Apellidos"
-                    value={formDataState.lastname}
-                    onChange={handleInputChange}
-                    required
-                    className={`border border-gray-300 bg-white ${getFieldClasses('lastname')}`}
-                  />
-                  {fieldErrors.lastname && (
-                    <p className="mt-1 text-sm text-red-600">{fieldErrors.lastname}</p>
-                  )}
-                </div>
-              </div>
-
-            {/* Genero y Fecha de Nacimiento */}
-            <div>
-              {/* <h2 className="text-lg font-semibold mb-2">Documento de Identidad</h2> */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Género */}
-                <div className='space-y-2'>
-                  <label htmlFor="gender" className="block text-sm font-medium text-gray-700">
-                    Género
-                  </label>
-                  
-                  <Select
-                    id="gender"
-                    name="gender"
-                    value={formDataState.gender}
-                    onValueChange={(value) =>
-                      setFormDataState((prevData) => ({ ...prevData, gender: value }))
-                    }
-                  >
-                    <SelectTrigger className={`bg-white ${getFieldClasses('gender')}`}>
-                      <SelectValue placeholder="Selecciona un género" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="male">Masculino</SelectItem>
-                      <SelectItem value="female">Femenino</SelectItem>
-                      <SelectItem value="other">Otro</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {fieldErrors.gender && (
-                    <p className="mt-1 text-sm text-red-600">{fieldErrors.gender}</p>
-                  )}
-                </div>
-                {/* Número de Documento */}
-                <div className='space-y-2'>
-                  <label htmlFor="date_of_birth" className="block text-sm font-medium text-gray-700">
-                    Fecha de Nacimiento
-                  </label>
-                  <div className="mt-1 relative">
-                    <DatePicker
-                      showMonthDropdown
-                      showYearDropdown
-                      selected={formDataState.date_of_birth ? new Date(formDataState.date_of_birth) : null}
-                      onChange={(date: Date | null) =>
-                        setFormDataState((prevData) => ({
-                          ...prevData,
-                          date_of_birth: date ? date.toISOString().split('T')[0] : '',
-                        }))
-                      }
-                      dateFormat="dd/MM/yyyy"
-                      locale={es}
-                      placeholderText="Selecciona una fecha"
-                      className={cn(
-                        "border border-gray-300 bg-white block w-full py-2 px-3 rounded-md shadow-sm sm:text-sm pr-10",
-                        fieldErrors.date_of_birth ? "border-red-500" : "border-gray-300"
-                      )}
-                      wrapperClassName="w-full"
-                      maxDate={new Date()}
-                    />
-                    <CalendarIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+          {/* Formulario de Perfil */}
+          <div className="w-full mx-auto bg-card rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow">
+            {/* Sección de Avatar */}
+            <div className="mb-8">
+              <label htmlFor="image" className="block text-sm font-medium text-gray-700">
+                Avatar
+              </label>
+              <div
+                onDragOver={(e) => e.preventDefault()}
+                onDragEnter={handleDragEnter}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                onClick={() => fileInput.current?.click()} // Simula un clic en el input[type="file"]
+                className={cn(
+                  "mt-1 relative flex items-center justify-center w-24 h-24 border-2 border-dashed rounded-md bg-gray-100 cursor-pointer",
+                  isDragging && "border-4 border-blue-500" // Estilo cuando se está arrastrando
+                )}
+              >
+                {avatarPreview ? (
+                  <img src={avatarPreview} alt="Avatar" className="w-full h-full object-cover rounded-md" />
+                ) : (
+                  <div className="flex flex-col items-center justify-center h-full">
+                    <AiOutlineCloudUpload className="text-3xl text-gray-400" />
+                    <p className="text-xs text-gray-500">Arrastra y suelta una imagen aquí</p>
                   </div>
-                  {fieldErrors.date_of_birth && (
-                    <p className="mt-1 text-sm text-red-600">{fieldErrors.date_of_birth}</p>
-                  )}
-                </div>
-              </div>
-            </div>
-            {/* Documento de Identidad */}
-            <div>
-              {/* <h2 className="text-lg font-semibold mb-2">Documento de Identidad</h2> */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Tipo de Documento */}
-                <div className='space-y-2'>
-                  <label htmlFor="document_type" className="block text-sm font-medium text-gray-700">
-                    Tipo de Documento
-                  </label>
-                  
-                  <Select
-                    id="document_type"
-                    name="document_type"
-                    value={formDataState.document_type}
-                    onValueChange={(value) =>
-                      setFormDataState((prevData) => ({ ...prevData, document_type: value }))
-                    }
+                )}
 
-                  >
-                    <SelectTrigger
-                       className="border border-gray-300 bg-white">
-                      <SelectValue placeholder="Selecciona un tipo de documento" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="V">Natural (V)</SelectItem>
-                      <SelectItem value="J">Jurídica (J)</SelectItem>
-                      <SelectItem value="G">Gubernamental (G)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {fieldErrors.document_type && (
-                    <p className="mt-1 text-sm text-red-600">{fieldErrors.document_type}</p>
-                  )}
-                </div>
-                {/* Número de Documento */}
-                <div className='space-y-2'>
-                  <label htmlFor="document_number" className="block text-sm font-medium text-gray-700">
-                    Número de Documento
-                  </label>
-                  <Input
-                    id="document_number"
-                    name="document_number"
-                    type="text"
-                    placeholder="CI/RIF"
-                    value={formDataState.document_number}
-                    onChange={handleInputChange}
-                    required
-                    className={`bg-white ${getFieldClasses('document_number')}`}
-                  />
-                  {fieldErrors.document_number && (
-                    <p className="mt-1 text-sm text-red-600">{fieldErrors.document_number}</p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Contacto */}
-            <div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* Email */}
-                <div className='space-y-2'>
-                  <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                    Email
-                  </label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    placeholder="Correo"
-                    value={formDataState.email}
-                    onChange={handleInputChange}
-                    readOnly
-                    className={`bg-white ${getFieldClasses('email')}`}
-                  />
-                  {fieldErrors.email && (
-                    <p className="mt-1 text-sm text-red-600">{fieldErrors.email}</p>
-                  )}
-                </div>
-                {/* Teléfono */}
-                <div className='space-y-2'>
-                  <label htmlFor="phone_number" className="block text-sm font-medium text-gray-700">
-                    Teléfono
-                  </label>
-                  <Input
-                    id="phone_number"
-                    name="phone_number"
-                    type="text"
-                    placeholder=""
-                    value={formDataState.phone_number}
-                    onChange={handleInputChange}
-                    required
-                    className={`bg-white ${getFieldClasses('phone_number')}`}
-                  />
-                  {fieldErrors.phone_number && (
-                    <p className="mt-1 text-sm text-red-600">{fieldErrors.phone_number}</p>
-                  )}
-                </div>
-
-                {/* Municipio */}
-                <div className='space-y-2'>
-                  <label htmlFor="municipality" className="block text-sm font-medium text-gray-700">
-                    Municipio
-                  </label>
-                  
-                  
-                  <Select
-                    id="municipality"
-                    name="municipality"
-                    value={formDataState.municipality}
-                    onValueChange={(value) =>
-                      setFormDataState((prevData) => ({ ...prevData, municipality: value }))
-                    }
-
-                  >
-                    <SelectTrigger
-                       className="border border-gray-300 bg-white">
-                      <SelectValue placeholder="Selecciona un tipo de documento" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="1">Valencia</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {fieldErrors.municipality && (
-                    <p className="mt-1 text-sm text-red-600">{fieldErrors.municipality}</p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Dirección */}
-            <div>
-              <div className='space-y-2'>
-                <label htmlFor="address" className="block text-sm font-medium text-gray-700">
-                  Dirección
-                </label>
-                <Textarea
-                    id="address"
-                    name="address"
-                    placeholder="Dirección"
-                    value={formDataState.address}
-                    onChange={handleInputChange}
-                    required
-                    className="border border-gray-300 bg-white"
-                  ></Textarea>
 
               </div>
+              {/* Botón oculto para abrir el explorador de archivos */}
+              <input
+                ref={fileInput}
+                id="image"
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="sr-only"
+              />
+              {fieldErrors.image && (
+                <p className="mt-1 text-sm text-red-600">{fieldErrors.image}</p>
+              )}
             </div>
 
-            {/* Botón de Envío */}
-            <Button
-              type="submit"
-              className="mt-4"
-            >
-              Guardar Cambios
-            </Button>
-          </form>
+            {/* Formulario de Edición */}
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Datos Personales */}
+              {/* <div> */}
+                <h2 className="text-lg font-semibold mb-2">Datos Personales</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Nombre y Apellido */}
+                  <div className="space-y-2">
+                    <label htmlFor="email" className="text-sm font-medium">
+                      Nombres
+                    </label>
+                    <Input
+                      id="firstname"
+                      name="firstname"
+                      type="text"
+                      placeholder="Nombres"
+                      value={formDataState.firstname}
+                      onChange={handleInputChange}
+                      required
+                      className={`border border-gray-300 bg-white ${getFieldClasses('firstname')}`}
+                    />
+                    {fieldErrors.firstname && (
+                        <p className="mt-1 text-sm text-red-600">{fieldErrors.firstname}</p>
+                      )}
+                  </div>
+                  <div className='space-y-2'>
+                    <label htmlFor="lastname" className="text-sm font-medium">
+                      Apellidos
+                    </label>
+                    <Input
+                      id="lastname"
+                      name="lastname"
+                      type="text"
+                      placeholder="Apellidos"
+                      value={formDataState.lastname}
+                      onChange={handleInputChange}
+                      required
+                      className={`border border-gray-300 bg-white ${getFieldClasses('lastname')}`}
+                    />
+                    {fieldErrors.lastname && (
+                      <p className="mt-1 text-sm text-red-600">{fieldErrors.lastname}</p>
+                    )}
+                  </div>
+                </div>
+
+              {/* Genero y Fecha de Nacimiento */}
+              <div>
+                {/* <h2 className="text-lg font-semibold mb-2">Documento de Identidad</h2> */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Género */}
+                  <div className='space-y-2'>
+                    <label htmlFor="gender" className="block text-sm font-medium text-gray-700">
+                      Género
+                    </label>
+                    
+                    <Select
+                      id="gender"
+                      name="gender"
+                      value={formDataState.gender}
+                      onValueChange={(value) =>
+                        setFormDataState((prevData) => ({ ...prevData, gender: value }))
+                      }
+                    >
+                      <SelectTrigger className={`bg-white ${getFieldClasses('gender')}`}>
+                        <SelectValue placeholder="Selecciona un género" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="male">Masculino</SelectItem>
+                        <SelectItem value="female">Femenino</SelectItem>
+                        <SelectItem value="other">Otro</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {fieldErrors.gender && (
+                      <p className="mt-1 text-sm text-red-600">{fieldErrors.gender}</p>
+                    )}
+                  </div>
+                  {/* Número de Documento */}
+                  <div className='space-y-2'>
+                    <label htmlFor="date_of_birth" className="block text-sm font-medium text-gray-700">
+                      Fecha de Nacimiento
+                    </label>
+                    <div className="mt-1 relative">
+                      <DatePicker
+                        peekNextMonth
+                        showMonthDropdown
+                        showYearDropdown
+                        dropdownMode="select"
+                        selected={formDataState.date_of_birth ? new Date(formDataState.date_of_birth) : null}
+                        onChange={(date: Date | null) =>
+                          setFormDataState((prevData) => ({
+                            ...prevData,
+                            date_of_birth: date ? date.toISOString().split('T')[0] : '',
+                          }))
+                        }
+                        dateFormat="dd/MM/yyyy"
+                        locale={es}
+                        placeholderText="Selecciona una fecha"
+                        className={cn(
+                          "border border-gray-300 bg-white block w-full py-2 px-3 rounded-md shadow-sm sm:text-sm pr-10",
+                          fieldErrors.date_of_birth ? "border-red-500" : "border-gray-300"
+                        )}
+                        wrapperClassName="w-full"
+                        maxDate={new Date()}
+                      />
+                      <CalendarIcon className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
+                    </div>
+                    {fieldErrors.date_of_birth && (
+                      <p className="mt-1 text-sm text-red-600">{fieldErrors.date_of_birth}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+              {/* Documento de Identidad */}
+              <div>
+                {/* <h2 className="text-lg font-semibold mb-2">Documento de Identidad</h2> */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Tipo de Documento */}
+                  <div className='space-y-2'>
+                    <label htmlFor="document_type" className="block text-sm font-medium text-gray-700">
+                      Tipo de Documento
+                    </label>
+                    
+                    <Select
+                      id="document_type"
+                      name="document_type"
+                      disabled
+                      value={formDataState.document_type}
+                      onValueChange={(value) =>
+                        setFormDataState((prevData) => ({ ...prevData, document_type: value }))
+                      }
+
+                    >
+                      <SelectTrigger
+                        className="border border-gray-300 bg-white">
+                        <SelectValue placeholder="Selecciona un tipo de documento" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="V">Natural (V)</SelectItem>
+                        <SelectItem value="J">Jurídica (J)</SelectItem>
+                        <SelectItem value="G">Gubernamental (G)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {fieldErrors.document_type && (
+                      <p className="mt-1 text-sm text-red-600">{fieldErrors.document_type}</p>
+                    )}
+                  </div>
+                  {/* Número de Documento */}
+                  <div className='space-y-2'>
+                    <label htmlFor="document_number" className="block text-sm font-medium text-gray-700">
+                      Número de Documento
+                    </label>
+                    <Input
+                      id="document_number"
+                      name="document_number"
+                      type="text"
+                      placeholder="CI/RIF"
+                      value={formDataState.document_number}
+                      onChange={handleInputChange}
+                      required
+                      className={`bg-white ${getFieldClasses('document_number')}`}
+                    />
+                    {fieldErrors.document_number && (
+                      <p className="mt-1 text-sm text-red-600">{fieldErrors.document_number}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Contacto */}
+              <div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {/* Email */}
+                  <div className='space-y-2'>
+                    <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+                      Email
+                    </label>
+                    <Input
+                      id="email"
+                      name="email"
+                      type="email"
+                      placeholder="Correo"
+                      value={formDataState.email}
+                      onChange={handleInputChange}
+                      readOnly
+                      className={`bg-white ${getFieldClasses('email')}`}
+                    />
+                    {fieldErrors.email && (
+                      <p className="mt-1 text-sm text-red-600">{fieldErrors.email}</p>
+                    )}
+                  </div>
+                  {/* Teléfono */}
+                  <div className='space-y-2'>
+                    <label htmlFor="phone_number" className="block text-sm font-medium text-gray-700">
+                      Teléfono
+                    </label>
+                    <Input
+                      id="phone_number"
+                      name="phone_number"
+                      type="text"
+                      placeholder=""
+                      value={formDataState.phone_number}
+                      onChange={handleInputChange}
+                      required
+                      className={`bg-white ${getFieldClasses('phone_number')}`}
+                    />
+                    {fieldErrors.phone_number && (
+                      <p className="mt-1 text-sm text-red-600">{fieldErrors.phone_number}</p>
+                    )}
+                  </div>
+
+                  {/* Municipio */}
+                  <div className='space-y-2'>
+                    <label htmlFor="municipality" className="block text-sm font-medium text-gray-700">
+                      Municipio
+                    </label>
+                    
+                    
+                    <Select
+                      id="municipality"
+                      name="municipality"
+                      value={formDataState.municipality}
+                      onValueChange={(value) =>
+                        setFormDataState((prevData) => ({ ...prevData, municipality: value }))
+                      }
+
+                    >
+                      <SelectTrigger
+                        className="border border-gray-300 bg-white">
+                        <SelectValue placeholder="Selecciona un tipo de documento" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1">Bejuma</SelectItem>
+                        <SelectItem value="2">Carlos Arvelo</SelectItem>
+                        <SelectItem value="3">Diego Ibarra</SelectItem>
+                        <SelectItem value="4">Guacara</SelectItem>
+                        <SelectItem value="5">Juan José Mora</SelectItem>
+                        <SelectItem value="6">Libertador</SelectItem>
+                        <SelectItem value="7">Los Guayos</SelectItem>
+                        <SelectItem value="8">Miranda</SelectItem>
+                        <SelectItem value="9">Montalbán</SelectItem>
+                        <SelectItem value="10">Puerto Cabello</SelectItem>
+                        <SelectItem value="11">San Diego</SelectItem>
+                        <SelectItem value="12">San Joaquín</SelectItem>
+                        <SelectItem value="13">Valencia</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {fieldErrors.municipality && (
+                      <p className="mt-1 text-sm text-red-600">{fieldErrors.municipality}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Dirección */}
+              <div>
+                <div className='space-y-2'>
+                  <label htmlFor="address" className="block text-sm font-medium text-gray-700">
+                    Dirección
+                  </label>
+                  <Textarea
+                      id="address"
+                      name="address"
+                      placeholder="Dirección"
+                      value={formDataState.address}
+                      onChange={handleInputChange}
+                      required
+                      className="border border-gray-300 bg-white"
+                    ></Textarea>
+
+                </div>
+              </div>
+
+              {/* Botón de Envío */}
+              <Button
+                type="submit"
+                className="mt-4"
+              >
+                Guardar Cambios
+              </Button>
+            </form>
+          </div>
         </div>
-      </div>
+      </ThemeBackground>
     </div>
   );
 };

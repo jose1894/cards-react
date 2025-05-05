@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -7,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { LogInIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import ThemeBackground from '@/components/ThemeBackground';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -46,73 +46,79 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col justify-center">
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="max-w-md w-full mx-auto px-4"
-      >
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold">Mi Línea de Crédito</h1>
-          <p className="text-muted-foreground mt-2">Inicia sesión para gestionar tu línea de crédito</p>
-        </div>
-        
-        <div className="bg-card border rounded-lg shadow-sm p-6">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <label htmlFor="email" className="text-sm font-medium">
-                Correo electrónico
-              </label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="correo@ejemplo.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <div className="flex justify-between">
-                <label htmlFor="password" className="text-sm font-medium">
-                  Contraseña
-                </label>
-                <Link to="/recuperar" className="text-sm text-primary hover:underline">
-                  ¿Olvidaste tu contraseña?
-                </Link>
-              </div>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-            <Button 
-              type="submit" 
-              className="w-full gap-2" 
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <span className="animate-spin">●</span>
-              ) : (
-                <LogInIcon className="h-4 w-4" />
-              )}
-              Iniciar sesión
-            </Button>
-          </form>
-          <div className="mt-6 text-center text-sm">
-            ¿No tienes una cuenta?{' '}
-            <Link to="/registro" className="text-primary hover:underline">
-              Regístrate
-            </Link>
+    <ThemeBackground className="flex items-center justify-center">
+
+      {/* Contenido principal */}
+      <div className="relative z-10 flex flex-col items-center justify-center min-h-screen px-4">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="w-full max-w-md"
+        >
+          <div className="mb-8 text-center">
+            <h1 className="text-3xl font-bold text-white">Inicia Sesión</h1>
+            <p className="mt-2 text-gray-200">Accede a tu cuenta para gestionar tu tarjeta de consumo</p>
           </div>
-        </div>
-      </motion.div>
-    </div>
+          
+          <div className="bg-white rounded-lg shadow-lg p-6">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-2">
+                <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+                  Correo electrónico
+                </label>
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="correo@ejemplo.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full"
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+                    Contraseña
+                  </label>
+                  <Link to="/recuperar" className="text-sm text-red-600 hover:underline">
+                    ¿Olvidaste tu contraseña?
+                  </Link>
+                </div>
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full"
+                  required
+                />
+              </div>
+              <Button 
+                type="submit" 
+                className="w-full gap-2 bg-red-600 hover:bg-red-700" 
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <span className="animate-spin">●</span>
+                ) : (
+                  <LogInIcon className="h-4 w-4" />
+                )}
+                Iniciar sesión
+              </Button>
+            </form>
+            <div className="mt-6 text-center text-sm text-gray-600">
+              ¿No tienes una cuenta?{' '}
+              <Link to="/registro" className="font-medium text-red-600 hover:underline">
+                Regístrate
+              </Link>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </ThemeBackground>
   );
 };
 

@@ -14,6 +14,7 @@ import { useSidebar } from '@/contexts/SidebarContext';
 import PageHeader from '@/components/PageHeader';
 import { UserService } from '@/services/User';
 import { RequestCard } from '@/services/RequestCard';
+import ThemeBackground from '@/components/ThemeBackground';
 
 const Dashboard = () => {
   const [creditCards, setCreditCards] = useState<any[] | null>(null);
@@ -32,6 +33,7 @@ const Dashboard = () => {
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true); // Activar estado de carga
+      console.log('Cargo el dashboard')
       try {
         const [cardsResponse, requestsResponse] = await Promise.all([
           getCards(),
@@ -173,8 +175,8 @@ const Dashboard = () => {
         <div className="flex items-center gap-3 bg-blue-50 text-blue-800 px-4 py-3 rounded-lg">
           <InfoIcon className="h-5 w-5 text-blue-600" />
           <div>
-            <h3 className="font-medium">No tienes tarjeta</h3>
-            <p className="text-sm">Solicita tu tarjeta para empezar a usarla</p>
+            <h3 className="font-medium">No tienes tarjeta de consumo</h3>
+            <p className="text-sm">Solicita tu tarjeta de consumo para empezar a usarla</p>
           </div>
         </div>
         
@@ -204,79 +206,87 @@ const Dashboard = () => {
     <div className="min-h-screen bg-background flex">
       <Sidebar isCollapsed={isSidebarCollapsed} />
 
-      <div className="flex-1 px-6 pb-20">
-        <PageHeader>
-          <h1 className="text-2xl font-semibold">Mi Tarjeta</h1>
-          {user && (
-            <p className="text-sm text-muted-foreground">Hola, {user.full_name}</p>
-          )}
-          <p className="text-sm text-muted-foreground">Gestiona tu tarjeta y movimientos</p>
-        </PageHeader>
+      <ThemeBackground className="flex-1 shadow-lg">
+        <div className="flex-1 px-6 pb-20">
+          <PageHeader />
 
-        <div className="w-full mx-auto">
-          {renderCardContent()}
-          
-          {/* Solo mostrar tabs cuando ya cargó la información */}
-          {!isLoading && (
+          <div className="w-full mx-auto">
             <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.3, duration: 0.6 }}
-              className="mt-8"
-            >
-              <Tabs defaultValue="transactions" className="w-full">
-                <TabsList className="grid grid-cols-3 w-full">
-                  <TabsTrigger value="transactions">Movimientos</TabsTrigger>
-                  <TabsTrigger value="statistics">Estadísticas</TabsTrigger>
-                  <TabsTrigger value="calendar">Calendario</TabsTrigger>
-                </TabsList>
-                <TabsContent value="transactions" className="mt-4">
-                  <div className="flex justify-between items-center mb-6">
-                    <div className="flex space-x-4">
-                      <div className="flex items-center text-sm text-green-600 space-x-1">
-                        <ArrowDownIcon className="h-4 w-4" />
-                        <span>Ingresos</span>
-                      </div>
-                      <div className="flex items-center text-sm text-red-600 space-x-1">
-                        <ArrowUpIcon className="h-4 w-4" />
-                        <span>Gastos</span>
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="flex flex-col items-center justify-between mt-6">
+                <h1 className="text-2xl text-white font-semibold">Mi Tarjeta de Consumo</h1>
+                  {user && (
+                  <p className="text-sm text-muted-foreground">Hola, {user.full_name}</p>
+                )}
+                <p className="text-sm text-muted-foreground">Gestiona tu tarjeta de consumo y movimientos</p>
+            </motion.div>
+            {renderCardContent()}
+            
+            {/* Solo mostrar tabs cuando ya cargó la información */}
+            {!isLoading && (
+              <motion.div 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.3, duration: 0.6 }}
+                className="mt-8"
+              >
+                <Tabs defaultValue="transactions" className="w-full">
+                  <TabsList className="grid grid-cols-3 w-full">
+                    <TabsTrigger value="transactions">Movimientos</TabsTrigger>
+                    <TabsTrigger value="statistics">Estadísticas</TabsTrigger>
+                    <TabsTrigger value="calendar">Calendario</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="transactions" className="mt-4">
+                    <div className="flex justify-between items-center mb-6">
+                      <div className="flex space-x-4">
+                        <div className="flex items-center text-sm text-green-600 space-x-1">
+                          <ArrowDownIcon className="h-4 w-4" />
+                          <span>Ingresos</span>
+                        </div>
+                        <div className="flex items-center text-sm text-red-600 space-x-1">
+                          <ArrowUpIcon className="h-4 w-4" />
+                          <span>Gastos</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <TransactionHistory transactions={transactions} />
-                </TabsContent>
-                <TabsContent value="statistics" className="flex items-center justify-center h-64 text-muted-foreground">
-                  <div className="text-center">
-                    <BarChart3Icon className="h-12 w-12 mx-auto mb-2 text-muted-foreground/50" />
-                    <p>Estadísticas no disponibles en esta versión</p>
-                  </div>
-                </TabsContent>
-                <TabsContent value="calendar" className="flex items-center justify-center h-64 text-muted-foreground">
-                  <div className="text-center">
-                    <CalendarIcon className="h-12 w-12 mx-auto mb-2 text-muted-foreground/50" />
-                    <p>Calendario no disponible en esta versión</p>
-                  </div>
-                </TabsContent>
-              </Tabs>
-            </motion.div>
-          )}
+                    <TransactionHistory transactions={transactions} />
+                  </TabsContent>
+                  <TabsContent value="statistics" className="flex items-center justify-center h-64 text-muted-foreground">
+                    <div className="text-center">
+                      <BarChart3Icon className="h-12 w-12 mx-auto mb-2 text-muted-foreground/50" />
+                      <p>Estadísticas no disponibles en esta versión</p>
+                    </div>
+                  </TabsContent>
+                  <TabsContent value="calendar" className="flex items-center justify-center h-64 text-muted-foreground">
+                    <div className="text-center">
+                      <CalendarIcon className="h-12 w-12 mx-auto mb-2 text-muted-foreground/50" />
+                      <p>Calendario no disponible en esta versión</p>
+                    </div>
+                  </TabsContent>
+                </Tabs>
+              </motion.div>
+            )}
+          </div>
+
+          
+          <CreditExtensionDialog 
+            open={showExtensionDialog} 
+            onOpenChange={setShowExtensionDialog}
+            creditLimit={creditCardData.creditLimit}
+            availableCredit={creditCardData.availableCredit}
+            onRequestExtension={handleRequestExtension}
+          />
+          
+          <PayDebtDialog 
+            open={showPayDebtDialog} 
+            onOpenChange={setShowPayDebtDialog}
+            pendingDebt={creditCardData.pendingDebt}
+            onPayDebt={handlePayDebt}
+          />
         </div>
-        
-        <CreditExtensionDialog 
-          open={showExtensionDialog} 
-          onOpenChange={setShowExtensionDialog}
-          creditLimit={creditCardData.creditLimit}
-          availableCredit={creditCardData.availableCredit}
-          onRequestExtension={handleRequestExtension}
-        />
-        
-        <PayDebtDialog 
-          open={showPayDebtDialog} 
-          onOpenChange={setShowPayDebtDialog}
-          pendingDebt={creditCardData.pendingDebt}
-          onPayDebt={handlePayDebt}
-        />
-      </div>
+      </ThemeBackground>
     </div>
   );
 };

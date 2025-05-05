@@ -13,4 +13,5 @@ export interface User {
   phone_number?: string | null; // Número de teléfono (opcional)
   municipality?: number | null; // Municipio (opcional)
   address?: string | null; // Dirección (opcional)
+  email_verified_at?: boolean | false
 }

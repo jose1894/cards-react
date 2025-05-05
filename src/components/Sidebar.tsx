@@ -3,6 +3,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LogOutIcon, UserIcon, CreditCardIcon, HomeIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { HOST_URL } from '@/config/config'; // Importar la URL base de la API
+
 
 interface SidebarProps {
   isCollapsed: boolean; // Estado que indica si el sidebar está colapsado
@@ -11,7 +13,7 @@ interface SidebarProps {
 const Sidebar = ({ isCollapsed }: SidebarProps) => {
   const [isOpen, setIsOpen] = useState(false); // Estado que indica si el sidebar está
   const { logout } = useAuth(); // Acceso a la función de logout
-  
+  const logoUrl = `${HOST_URL}/vendor/adminlte/dist/img/DC-logo.jpeg`;
   return (
     <div
       className={`min-h-screen bg-[#7a0404] text-white transition-all duration-300 flex flex-col ${
@@ -22,9 +24,9 @@ const Sidebar = ({ isCollapsed }: SidebarProps) => {
       <div className="flex items-center justify-center my-8">
         <div className="text-center">
           <img
-            src="http://localhost:8000/vendor/adminlte/dist/img/DC-logo.png"
+            src={logoUrl}
             alt="Logo de la empresa"
-            className="w-12 h-12 mx-auto rounded-full border-2 border-white"
+            className="w-16 h-16 mx-auto border-2 border-white"
           />
           {!isCollapsed && (
             <h2 className="text-lg font-bold mt-2">Dist. del <b>CENTRO</b></h2>
@@ -80,7 +82,7 @@ const Sidebar = ({ isCollapsed }: SidebarProps) => {
           isCollapsed ? 'hidden' : 'block'
         }`}
       >
-        © 2023 Nombre Empresa
+        © Distribuidora del Centro. Todos los derechos reservados.
       </div>
     </div>
   );

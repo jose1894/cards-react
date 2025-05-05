@@ -164,3 +164,81 @@
 .toast-animate-out {
   animation: slideOut 0.3s ease-in;
 }
+/* Estilos para los elementos circulares de fondo */
+.arc-container {
+  margin: 0;
+  padding: 0;
+  z-index: 0;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  position: fixed;
+  background-color: #6a0000;
+}
+
+.arc {
+  position: absolute;
+  border-radius: 50%;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.arc-1 {
+  width: 120vh;
+  height: 120vh;
+  bottom: -60vh;
+  right: -50vh;
+  background: linear-gradient(135deg, #9e0b0f, #6a0000);
+}
+
+.arc-2 {
+  width: 100vh;
+  height: 100vh;
+  bottom: -50vh;
+  right: -40vh;
+  background: linear-gradient(135deg, #c11212, #8a0303);
+}
+
+.arc-3 {
+  width: 80vh;
+  height: 80vh;
+  bottom: -40vh;
+  right: -30vh;
+  background: linear-gradient(135deg, #e02626, #b00606);
+}
+
+.glow {
+  position: absolute;
+  width: 300%;
+  height: 30px;
+  background: linear-gradient(90deg, #fff0, #fffc, #fff0);
+  transform: rotate(-45deg);
+  filter: blur(5px);
+  animation: moveGlow 2s linear infinite;
+}
+
+@keyframes moveGlow {
+  0% {
+    left: -300%;
+    top: 200%;
+  }
+  100% {
+    left: 100%;
+    top: -200%;
+  }
+}
+
+.arc-1 .glow {
+  animation-duration: 2s;
+  animation-delay: 0s;
+}
+
+.arc-2 .glow {
+  animation-duration: 2s;
+  animation-delay: 0.6s;
+}
+
+.arc-3 .glow {
+  animation-duration: 2s;
+  animation-delay: 1.3s;
+}

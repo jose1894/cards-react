@@ -5,7 +5,7 @@ import { API_URL } from './config'; // Importamos la variable global
 // Crear una instancia de Axios con configuración global
 const axiosInstance = axios.create({
   baseURL: API_URL, // URL base de la API
-  timeout: 5000, // Tiempo máximo de espera para las solicitudes
+  timeout: 25000, // Tiempo máximo de espera para las solicitudes
   headers: {
     'Content-Type': 'application/json',
   },

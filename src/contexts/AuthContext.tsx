@@ -1,9 +1,7 @@
-
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
-// import { User } from '@/lib/data';
-import {User} from '@/types/User'
+import { User } from '@/types/User';
 import axiosInstance from '@/config/axiosInstance';
 
 interface RegisterCredentials {
@@ -19,9 +17,13 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<boolean>;
   register: (credentials: RegisterCredentials) => Promise<boolean>;
   logout: () => void;
-  updateUser: (user: User) => void,
+  updateUser: (user: User) => void;
+  checkEmailVerification: () => Promise<boolean>;
+  resendVerificationEmail: () => Promise<void>;
   isAuthenticated: boolean;
   isLoading: boolean;
+  emailVerified: boolean;
+  setEmailVerified: (verified: boolean) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -41,6 +43,7 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [emailVerified, setEmailVerifiedState] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -51,17 +54,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setIsLoading(true);
       try {
         const storedUser = localStorage.getItem('user');
+        const storedEmailVerified = localStorage.getItem('emailVerified') === 'true';
         
         if (storedUser) {
           const parsedUser = JSON.parse(storedUser);
           setUser(parsedUser);
+          setEmailVerifiedState(storedEmailVerified || parsedUser.email_verified_at !== null);
         } else {
           setUser(null);
+          setEmailVerifiedState(false);
         }
       } catch (error) {
         console.error("Error checking auth:", error);
         localStorage.removeItem('user');
+        localStorage.removeItem('emailVerified');
         setUser(null);
+        setEmailVerifiedState(false);
       } finally {
         setIsLoading(false);
       }
@@ -70,12 +78,29 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     checkAuth();
   }, []);
 
-  const updateUser = (updatedUser: User) => {
-    setUser(updatedUser); // Actualiza el estado del usuario
-    localStorage.removeItem('user');
-    localStorage.setItem('user', JSON.stringify(updatedUser)); // Actualiza el localStorage
-  };
+  const setEmailVerified = useCallback((verified: boolean) => {
+    setEmailVerifiedState(verified);
+    localStorage.setItem('emailVerified', String(verified));
+    // Actualizar también en el objeto user si existe
+    if (user) {
+      const updatedUser = { ...user, email_verified_at: verified ? new Date().toISOString() : null };
+      setUser(updatedUser);
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+    }
 
+  }, []);
+
+
+  const updateUser = (updatedUser: User) => {
+    setUser(updatedUser);
+    localStorage.setItem('user', JSON.stringify(updatedUser));
+    
+    // Actualizar estado de verificación si cambia
+    if (updatedUser.email_verified_at) {
+      setEmailVerifiedState(true);
+      localStorage.setItem('emailVerified', 'true');
+    }
+  };
 
   // Effect para manejar la navegación cuando el usuario cambia
   useEffect(() => {
@@ -84,95 +109,116 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, [user, navigate, location.pathname]);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
-    setIsLoading(true);
-    
+  const checkEmailVerification = async (): Promise<boolean> => {
     try {
-      // Realizar la solicitud POST al endpoint de login usando Axios
-      const response = await axiosInstance.post('/login', { email, password });
-      
-      // Verificar que la respuesta tenga la estructura esperada
-      if (response && response.data && response.data.user) {
-        // Guardar el usuario y el token
-        localStorage.setItem('user', JSON.stringify(response.data.user));
-        if (response.data.token) {
-          localStorage.setItem('token', response.data.token);
-        }
-        
-        setUser(response.data.user);
-        
-        toast.success({
-          title: 'Inicio de sesión exitoso',
-          description: `Bienvenido/a de nuevo, ${response.data.user.full_name}`,
-        });
-        
-        setIsLoading(false);
-        return true;
-      } 
-      
-      throw new Error('Respuesta inválida del servidor');
-      
-    } catch (error) {s
-      console.error('Error durante el login:', error);
-      toast.error({
-        title: 'Error de inicio de sesión',
-        description: 'Credenciales inválidas o error de conexión.',
-      });
-      
-      setIsLoading(false);
+      const response = await axiosInstance.get('/auth/email/verified');
+      const verified = response.data?.verified || false;
+      setEmailVerified(verified);
+      return verified;
+    } catch (error) {
+      console.error('Error checking email verification:', error);
       return false;
     }
   };
 
-  // Método de registro
-  const register = async (credentials: RegisterCredentials): Promise<boolean> => {
-    setIsLoading(true);
+  const resendVerificationEmail = async (): Promise<void> => {
+    try {
+      await axiosInstance.post('/auth/email/resend');
+      toast.success({
+        title: 'Email reenviado',
+        description: 'Hemos enviado un nuevo enlace de verificación a tu correo.',
+      });
+    } catch (error) {
+      console.error('Error resending verification email:', error);
+      toast.error({
+        title: 'Error',
+        description: 'No pudimos reenviar el email de verificación.',
+      });
+      throw error;
+    }
+  };
 
-    console.log('register')
+  const login = async (email: string, password: string): Promise<boolean> => {
+    setIsLoading(true);
     
     try {
-      // Realizar la solicitud POST al endpoint de login usando Axios
-      const response = await axiosInstance.post('/register', credentials);
+      const response = await axiosInstance.post('/login', { email, password });
       
-      // Verificar que la respuesta tenga la estructura esperada
-      if (response && response.data && response.data.user) {
-        // Guardar el usuario y el token
-        localStorage.setItem('user', JSON.stringify(response.data.user));
+      if (response?.data?.user) {
+        const userData = response.data.user;
+        localStorage.setItem('user', JSON.stringify(userData));
         if (response.data.token) {
           localStorage.setItem('token', response.data.token);
         }
         
-        setUser(response.data.user);
+        setUser(userData);
+        setEmailVerifiedState(!!userData.email_verified_at);
+        localStorage.setItem('emailVerified', String(!!userData.email_verified_at));
         
         toast.success({
           title: 'Inicio de sesión exitoso',
-          description: `Bienvenido/a de nuevo, ${response.data.user.full_name}`,
+          description: `Bienvenido/a de nuevo, ${userData.full_name}`,
         });
         
-        setIsLoading(false);
         return true;
-      } 
+      }
       
       throw new Error('Respuesta inválida del servidor');
-      
     } catch (error) {
       console.error('Error durante el login:', error);
       toast.error({
         title: 'Error de inicio de sesión',
         description: 'Credenciales inválidas o error de conexión.',
       });
-      
-      setIsLoading(false);
       return false;
+    } finally {
+      setIsLoading(false);
     }
-    // });
   };
 
-  // Método de cierre de sesión
+  const register = async (credentials: RegisterCredentials): Promise<boolean> => {
+    setIsLoading(true);
+    
+    try {
+      const response = await axiosInstance.post('/register', credentials);
+      
+      if (response?.data?.user) {
+        const userData = response.data.user;
+        localStorage.setItem('user', JSON.stringify(userData));
+        if (response.data.token) {
+          localStorage.setItem('token', response.data.token);
+        }
+        
+        setUser(userData);
+        setEmailVerifiedState(false);
+        localStorage.setItem('emailVerified', 'false');
+        
+        toast.success({
+          title: 'Registro exitoso',
+          description: 'Por favor verifica tu email para continuar.',
+        });
+        
+        return true;
+      }
+      
+      throw new Error('Respuesta inválida del servidor');
+    } catch (error) {
+      toast.error({
+        title: 'Error de registro',
+        description: 'Ocurrió un error durante el registro. Por favor intenta nuevamente.',
+      });
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const logout = () => {
     localStorage.removeItem('user');
     localStorage.removeItem('token');
+    localStorage.removeItem('emailVerified');
     setUser(null);
+    setEmailVerifiedState(false);
     toast.success({
       title: 'Sesión cerrada',
       description: 'Has cerrado sesión correctamente.',
@@ -191,7 +237,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         logout,
         isAuthenticated,
         isLoading,
-        updateUser
+        updateUser,
+        checkEmailVerification,
+        resendVerificationEmail,
+        emailVerified,
+        setEmailVerified
       }}
     >
       {children}
