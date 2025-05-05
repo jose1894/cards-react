@@ -15,6 +15,7 @@ import PageHeader from '@/components/PageHeader';
 import { UserService } from '@/services/User';
 import { RequestCard } from '@/services/RequestCard';
 import ThemeBackground from '@/components/ThemeBackground';
+import { useNavigate } from 'react-router-dom';
 
 const Dashboard = () => {
   const [creditCards, setCreditCards] = useState<any[] | null>(null);
@@ -29,11 +30,25 @@ const Dashboard = () => {
   const { getRequests, cardRequest } = RequestCard();
   const { isSidebarCollapsed, toggleSidebar } = useSidebar();
   const [isRequesting, setIsRequesting] = useState(false);
+  const navigate = useNavigate(); 
 
   useEffect(() => {
     const fetchData = async () => {
-      setIsLoading(true); // Activar estado de carga
-      console.log('Cargo el dashboard')
+      // Verificación de perfil primero
+      console.log('Dashboard cargo');
+      if (user) {
+        const requiredFields = ['municipality', 'gender', 'date_of_birth', 'address', 'phone_number',];
+        const isProfileIncomplete = requiredFields.some(field => !user[field]);
+        
+        if (isProfileIncomplete) {
+          navigate('/profile');
+          return; // Importante: Detener la ejecución aquí
+        }
+      }
+  
+      // Si el perfil está completo, continuar con la carga de datos
+      setIsLoading(true);
+      
       try {
         const [cardsResponse, requestsResponse] = await Promise.all([
           getCards(),
@@ -45,12 +60,12 @@ const Dashboard = () => {
       } catch (error) {
         console.error('Error fetching data:', error);
       } finally {
-        setIsLoading(false); // Desactivar estado de carga
+        setIsLoading(false);
       }
     };
-
+  
     fetchData();
-  }, []);
+  }, [user, navigate]); // Asegurar que user esté en las dependencias
 
   const handleCardRequest = async () => {
     setIsRequesting(true);

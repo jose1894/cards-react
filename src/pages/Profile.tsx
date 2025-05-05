@@ -46,6 +46,12 @@ const Profile = () => {
     phone_number: user.phone_number || '',
     municipality: user.municipality ? String(user.municipality) : '13', // Convierte a string
     address: user.address || '',
+    employee: user.employee || null,
+    company_rif: user.company_rif || null,
+    company_name: user.company_name || null,
+    company_address: user.company_address || null,
+    company_number1: user.company_number1 || null,
+    company_number2: user.company_number2 || null,
   });
 
   // Estado para la vista previa del avatar
@@ -498,6 +504,116 @@ const Profile = () => {
 
                 </div>
               </div>
+
+              {(!user.employee) ?
+                <>
+                  <hr className='mt-5' />
+                  <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                    {/* Rif */}
+                    <div className='space-y-2'>
+                      <label htmlFor="rif" className="block text-sm font-medium text-gray-700">
+                        RIF de la empresa
+                      </label>
+                      <Input
+                        id="rif"
+                        name="rif"
+                        type="text"
+                        placeholder="RIF de la empresa"
+                        value={formDataState.company_rif}
+                        onChange={handleInputChange}
+                        className={`bg-white ${getFieldClasses('company_rif')}`}
+                      />
+                      {fieldErrors.company_rif && (
+                        <p className="mt-1 text-sm text-red-600">{fieldErrors.company_rif}</p>
+                      )}
+                    </div>
+                    {/* Nombre empresa */}
+                    <div className='space-y-2'>
+                      <label htmlFor="company_name" className="block text-sm font-medium text-gray-700">
+                        Nombre empresa
+                      </label>
+                      <Input
+                        id="company_name"
+                        name="company_name"
+                        type="text"
+                        placeholder="Nombre empresa"
+                        value={formDataState.company_name}
+                        onChange={handleInputChange}
+                        required
+                        className={`bg-white ${getFieldClasses('company_name')}`}
+                      />
+                      {fieldErrors.company_name && (
+                        <p className="mt-1 text-sm text-red-600">{fieldErrors.nombre}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className='grid grid-cols-1 gap-4'>
+                    {/* Direccion */}
+                    <div className='space-y-2'>
+                      <label htmlFor="company_address" className="block text-sm font-medium text-gray-700">
+                        Direccion
+                      </label>
+                      <Textarea
+                        id="company_address"
+                        name="company_address"
+                        placeholder="Dirección"
+                        value={formDataState.company_address}
+                        onChange={handleInputChange}
+                        required
+                        className="border border-gray-300 bg-white"
+                      ></Textarea>
+                      
+                      {fieldErrors.company_address && (
+                        <p className="mt-1 text-sm text-red-600">{fieldErrors.company_address}</p>
+                      )}
+                    </div>
+                  </div>
+                  {/* Contacto */}
+                  <div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Email */}
+                      <div className='space-y-2'>
+                        <label htmlFor="company_number1" className="block text-sm font-medium text-gray-700">
+                          Telefono 1
+                        </label>
+                        <Input
+                          id="company_number1"
+                          name="company_number1"
+                          type="text"
+                          placeholder="Teléfono 1"
+                          value={formDataState.company_number1}
+                          onChange={handleInputChange}
+                          className={`bg-white ${getFieldClasses('company_number1')}`}
+                        />
+                        {fieldErrors.company_number1 && (
+                          <p className="mt-1 text-sm text-red-600">{fieldErrors.company_number1}</p>
+                        )}
+                      </div>
+                      {/* Teléfono */}
+                      <div className='space-y-2'>
+                        <label htmlFor="company_number2" className="block text-sm font-medium text-gray-700">
+                          Teléfono 2
+                        </label>
+                        <Input
+                          id="company_number2"
+                          name="company_number2"
+                          type="text"
+                          placeholder="Telefono2"
+                          value={formDataState.company_number2}
+                          onChange={handleInputChange}
+                          required
+                          className={`bg-white ${getFieldClasses('company_number2')}`}
+                        />
+                        {fieldErrors.company_number2 && (
+                          <p className="mt-1 text-sm text-red-600">{fieldErrors.company_number2}</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+
+                </> 
+               : <></>}
 
               {/* Botón de Envío */}
               <Button

@@ -13,5 +13,11 @@ export interface User {
   phone_number?: string | null; // Número de teléfono (opcional)
   municipality?: number | null; // Municipio (opcional)
   address?: string | null; // Dirección (opcional)
-  email_verified_at?: boolean | false
+  email_verified_at?: boolean | false;
+  employee?: [] | null;
+  company_rif?: string | null,
+  company_name?: string | null,
+  company_address?: string | null,
+  company_number1?: string | null,
+  company_number2?: string | null,
 }
