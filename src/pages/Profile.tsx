@@ -515,8 +515,8 @@ const Profile = () => {
                         RIF de la empresa
                       </label>
                       <Input
-                        id="rif"
-                        name="rif"
+                        id="company_rif"
+                        name="company_rif"
                         type="text"
                         placeholder="RIF de la empresa"
                         value={formDataState.company_rif}
