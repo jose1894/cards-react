@@ -3,7 +3,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { HOST_URL } from '@/config/config';
 
 const UserAvatar = () => {
-  console.log('avatar');
   const { user } = useAuth();
   const [avatarPreview, setAvatarPreview] = useState(user.image ? user.image_url : `${HOST_URL}/storage/uploads/users/no-user.jpg`); 
   return (

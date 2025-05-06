@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { UserPlusIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import ThemeBackground from '@/components/ThemeBackground'; // Asegúrate de que la ruta sea correcta
+import ThemeBackground from '@/components/ThemeBackground'; // Asegúrate de que la ruta sea 
 
 const Register = () => {
   const [firstname, setFirstname] = useState('');
@@ -19,17 +19,15 @@ const Register = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { register } = useAuth();
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
-    console.log('submit');
-
     // Validar que las contraseñas coincidan
     if (password !== password_confirmation) {
-      toast({
-        variant: 'destructive',
+      toast.error({
         title: 'Error en el registro',
         description: 'Las contraseñas no coinciden.',
       });
@@ -40,32 +38,47 @@ const Register = () => {
       firstname, lastname, email, password, password_confirmation, document_number
     }
 
-    try {
-      const success = await register(data);
-      console.log("Register - register success:", success);
-      
-      if (success) {
-        navigate('/verify-email', { 
-          state: { email }, 
-          replace: true 
-        });
-      } else {
-        toast({
-          variant: 'destructive',
-          title: 'Error de inicio de sesión',
-          description: 'Credenciales inválidas.',
-        });
-      }
-    } catch (error) {
-      console.error("Login - error:", error);
-      toast({
-        variant: 'destructive',
-        title: 'Error de inicio de sesión',
-        description: 'Ocurrió un error durante el inicio de sesión.',
+    const {success, errors, message } = await register(data);
+    console.log("Register - register success:", success);
+    
+    if (success) {
+      toast.success({
+        title: 'Registro exitoso',
+        description: 'Por favor verifica tu email para continuar.',
       });
-    } finally {
-      setIsLoading(false);
+      navigate('/verify-email', { 
+        state: { email }, 
+        replace: true 
+      });
+
+      return;
     }
+
+    if (errors) {
+      // Procesar errores de validación del backend
+      
+      Object.entries(errors).forEach(([field, messages]) => {
+        // Tomamos solo el primer mensaje de error por campo
+        // newFieldErrors[field] = messages[0];
+        setTimeout(()=>{
+          toast.error({
+              title: 'Error de validación',
+              description: messages[0],
+            })
+          }, 2000);
+      });
+
+      
+      // Mostrar mensaje general de error de validación
+    } else {
+      // Error genérico
+      toast.error({
+        title: 'Error!',
+        description: message || 'No se pudo crear el registro',
+      });
+    }
+    setIsLoading(false);
+
   };
 
   return (

@@ -29,8 +29,6 @@ const EmailVerified = () => {
           throw new Error('El enlace de verificación es inválido. Faltan parámetros requeridos.');
         }
 
-        console.log('email verificado');
-
         // Construir la URL con los parámetros
         const verifyUrl = `/email/verify/${id}/${hash}/`;
 

@@ -539,7 +539,6 @@ const Profile = () => {
                         placeholder="Nombre empresa"
                         value={formDataState.company_name}
                         onChange={handleInputChange}
-                        required
                         className={`bg-white ${getFieldClasses('company_name')}`}
                       />
                       {fieldErrors.company_name && (
@@ -559,7 +558,6 @@ const Profile = () => {
                         placeholder="Dirección"
                         value={formDataState.company_address}
                         onChange={handleInputChange}
-                        required
                         className="border border-gray-300 bg-white"
                       ></Textarea>
                       
@@ -601,7 +599,6 @@ const Profile = () => {
                           placeholder="Telefono2"
                           value={formDataState.company_number2}
                           onChange={handleInputChange}
-                          required
                           className={`bg-white ${getFieldClasses('company_number2')}`}
                         />
                         {fieldErrors.company_number2 && (

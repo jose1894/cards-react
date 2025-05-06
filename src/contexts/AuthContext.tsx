@@ -15,7 +15,7 @@ interface RegisterCredentials {
 interface AuthContextType {
   user: User | null;
   login: (email: string, password: string) => Promise<boolean>;
-  register: (credentials: RegisterCredentials) => Promise<boolean>;
+  register: (credentials: RegisterCredentials) => Promise<{success: boolean;errors?: Record<string, string[]>;message?: string;}>;
   logout: () => void;
   updateUser: (user: User) => void;
   checkEmailVerification: () => Promise<boolean>;
@@ -176,7 +176,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const register = async (credentials: RegisterCredentials): Promise<boolean> => {
+  const register = async (credentials: RegisterCredentials): Promise<{
+    success: boolean;
+    errors?: Record<string, string[]>;
+    message?: string;
+  }> => {
     setIsLoading(true);
     
     try {
@@ -193,21 +197,37 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setEmailVerifiedState(false);
         localStorage.setItem('emailVerified', 'false');
         
-        toast.success({
-          title: 'Registro exitoso',
-          description: 'Por favor verifica tu email para continuar.',
-        });
+        // toast.success({
+        //   title: 'Registro exitoso',
+        //   description: 'Por favor verifica tu email para continuar.',
+        // });
         
-        return true;
+        return {
+          success: true,
+          message: 'Por favor verifica tu email para continuar.',
+        };
       }
       
       throw new Error('Respuesta inválida del servidor');
     } catch (error) {
-      toast.error({
-        title: 'Error de registro',
-        description: 'Ocurrió un error durante el registro. Por favor intenta nuevamente.',
-      });
-      return false;
+      if (error.response?.data?.errors) {
+        // Retornamos los errores de validación para manejarlos en el componente
+        return {
+          success: false,
+          errors: error.response.data.errors
+        };
+      }
+
+      // Error genérico
+      return {
+        success: false,
+        message: error.response?.data?.message || 'Error al intentar registrar el usuario'
+      };
+      // toast.error({
+      //   title: 'Error de registro',
+      //   description: error?.message || 'Ocurrió un error durante el registro. Por favor intenta nuevamente.',
+      // });
+      // return false;
     } finally {
       setIsLoading(false);
     }

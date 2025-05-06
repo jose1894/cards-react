@@ -30,20 +30,10 @@ axiosInstance.interceptors.request.use(
 axiosInstance.interceptors.response.use(
   (response) => {
     // Si la respuesta es exitosa, devolver los datos
-    return response.data;
+    return Promise.resolve(response);
   },
   (error) => {
-    // Manejar errores globales
-    if (error.response) {
-      // El servidor respondió con un estado fuera del rango 2xx
-      console.error('Error de servidor:', error.response.data);
-    } else if (error.request) {
-      // La solicitud fue hecha pero no se recibió respuesta
-      console.error('Sin respuesta del servidor:', error.request);
-    } else {
-      // Otro tipo de error
-      console.error('Error desconocido:', error.message);
-    }
+
     return Promise.reject(error);
   }
 );
