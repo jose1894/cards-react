@@ -22,10 +22,12 @@ import PageHeader from '@/components/PageHeader';
 import { useSidebar } from '@/contexts/SidebarContext';
 import { toast } from '@/hooks/use-toast';
 import ThemeBackground from '@/components/ThemeBackground';
+import { useNavigate } from 'react-router-dom';
 
 const Profile = () => {
   const { user, logout, updateUser } = useAuth();
   const { update } = UserService(); // Usamos el custom hook
+  const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
   const { isSidebarCollapsed, toggleSidebar } = useSidebar(); 
 
@@ -133,6 +135,10 @@ const Profile = () => {
         title: 'Éxito!',
         description: message || 'Perfil actualizado exitosamente',
       });
+
+      setTimeout(()=>{
+        navigate('/dashboard', { replace: true });
+      }, 3000)
     } else {
       if (errors) {
         // Procesar errores de validación del backend
