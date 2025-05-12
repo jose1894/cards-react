@@ -14,6 +14,8 @@ import VerifyEmail from "./pages/VerifyEmail";
 import { users } from "@/lib/data";
 import { SidebarProvider } from "./contexts/SidebarContext";
 import EmailVerified from "./pages/EmailVerified";
+import PasswordRecovery from "./pages/PasswordRecovery";
+import ResetPassword from "./pages/ResetPassword";
 
 const queryClient = new QueryClient();
 
@@ -31,9 +33,11 @@ const App = () => (
             <Routes>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/login" element={<Login />} />
-              <Route path="/registro" element={<Register />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/recovery" element={<PasswordRecovery />} />
               <Route path="/verify-email" element={<VerifyEmail />} />
               <Route path="/email-verified" element={<EmailVerified />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               
               {/* Rutas protegidas */}
               <Route element={<ProtectedRoute requiresVerification={true} />}>

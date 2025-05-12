@@ -36,7 +36,7 @@ const Profile = () => {
   }
 
   const [formDataState, setFormDataState] = useState({
-    image: user.image || null,
+    image: user.image || `${HOST_URL}/storage/uploads/users/no-user.jpg`,
     image_url: user.image_url || null,
     document_type: 'V',
     document_number: user.document_number || '',
@@ -55,10 +55,9 @@ const Profile = () => {
     company_number1: user.company_number1 || null,
     company_number2: user.company_number2 || null,
   });
-
   // Estado para la vista previa del avatar
   const [avatarPreview, setAvatarPreview] = useState<string | null>(
-    user.image_url || null // Inicializa con user.image_url si existe, o null si no
+    user.image || `${HOST_URL}/storage/uploads/users/no-user.jpg` // Inicializa con user.image_url si existe, o null si no
   );
   const [isDragging, setIsDragging] = useState(false); // Estado para indicar si se está arrastrando un archivo
 
@@ -197,11 +196,11 @@ const Profile = () => {
           </motion.div>
 
           {/* Formulario de Perfil */}
-          <div className="w-full mx-auto bg-card rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow">
+          <div className="w-full md:w-2/3 mx-auto bg-card rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow">
             {/* Sección de Avatar */}
             <div className="mb-8">
               <label htmlFor="image" className="block text-sm font-medium text-gray-700">
-                Avatar
+                Imágen de perfil
               </label>
               <div
                 onDragOver={(e) => e.preventDefault()}
@@ -215,7 +214,7 @@ const Profile = () => {
                 )}
               >
                 {avatarPreview ? (
-                  <img src={avatarPreview} alt="Avatar" className="w-full h-full object-cover rounded-md" />
+                  <img src={avatarPreview} alt="" className="w-full h-full object-cover rounded-md" />
                 ) : (
                   <div className="flex flex-col items-center justify-center h-full">
                     <AiOutlineCloudUpload className="text-3xl text-gray-400" />
@@ -511,7 +510,7 @@ const Profile = () => {
                 </div>
               </div>
 
-              {(!user.employee) ?
+              {(!user.company) ?
                 <>
                   <hr className='mt-5' />
                   <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>

@@ -1,0 +1,56 @@
+
+/* Business card*/
+.business-card {
+  width: 300px;
+  height: 180px;
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  font-family: Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.numbers-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 15px;
+}
+
+.company-name {
+  font-size: 14px;
+  font-weight: bold;
+  text-align: center;
+  margin: 20px 0;
+  color: #222;
+  text-transform: uppercase;
+}
+
+.dates-container {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+}
+
+.date-item {
+  display: flex;
+  align-items: center;
+}
+
+.date-label {
+  font-weight: bold;
+  margin-right: 5px;
+  color: #555;
+}
+
+.date-value {
+  font-size: 14px;
+  color: #333;
+}
+/* Business card*/

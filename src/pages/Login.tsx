@@ -82,7 +82,7 @@ const Login = () => {
                   <label htmlFor="password" className="block text-sm font-medium text-gray-700">
                     Contraseña
                   </label>
-                  <Link to="/recuperar" className="text-sm text-red-600 hover:underline">
+                  <Link to="/recovery" className="text-sm text-red-600 hover:underline">
                     ¿Olvidaste tu contraseña?
                   </Link>
                 </div>
@@ -111,7 +111,7 @@ const Login = () => {
             </form>
             <div className="mt-6 text-center text-sm text-gray-600">
               ¿No tienes una cuenta?{' '}
-              <Link to="/registro" className="font-medium text-red-600 hover:underline">
+              <Link to="/register" className="font-medium text-red-600 hover:underline">
                 Regístrate
               </Link>
             </div>

@@ -16,6 +16,7 @@ import { UserService } from '@/services/User';
 import { RequestCard } from '@/services/RequestCard';
 import ThemeBackground from '@/components/ThemeBackground';
 import { useNavigate } from 'react-router-dom';
+import BusinessCard from '@/components/BusinessCard';
 
 const Dashboard = () => {
   const [creditCards, setCreditCards] = useState<any[] | null>(null);
@@ -109,6 +110,7 @@ const Dashboard = () => {
             creditLimit={creditCards[0].credit_limit}
             availableCredit={creditCards[0].credit_limit}
           />
+          {/* <BusinessCard /> */}
 
           <div className="flex justify-between gap-2 mt-6">
             <Button 

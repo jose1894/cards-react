@@ -242,3 +242,12 @@
   animation-duration: 2s;
   animation-delay: 1.3s;
 }
+
+
+.card-arc-1 {
+  width: 300vh;
+  height: 300vh;
+  bottom: -60vh;
+  right: -50vh;
+  background: linear-gradient(135deg, #9e0b0f, #6a0000);
+}

@@ -11,6 +11,12 @@ interface RegisterCredentials {
   password: string;
   password_c: string;
 }
+interface ResetPassword {
+  email: string;
+  password: string;
+  password_confirmation: string;
+  token: string;
+}
 
 interface AuthContextType {
   user: User | null;
@@ -24,6 +30,8 @@ interface AuthContextType {
   isLoading: boolean;
   emailVerified: boolean;
   setEmailVerified: (verified: boolean) => void;
+  sendResetLink: (email: string) => object
+  resetPassword: (data: ResetPassword) => object
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -246,6 +254,37 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     navigate('/login');
   };
 
+  const sendResetLink = async (email) => {
+    const response = await axiosInstance.post('/forgot-password', { email });
+
+    if (response?.data?.success) {
+        return {
+          success: true,
+          message: response?.data?.message
+        };
+    }
+
+    return {
+      success: false,
+      message: response?.data?.message || 'Error al intentar registrar el usuario'
+    };
+  }
+
+  const resetPassword = async (data: ResetPassword) => {
+    const response = await axiosInstance.post('/reset-password', data);
+    if (response?.data?.success) {
+      return {
+        success: true,
+        errors: response?.data?.message
+      };
+    }
+
+    return {
+      success: false,
+      message: response?.data?.message || 'Error al intentar registrar el usuario'
+    };
+  }
+
   const isAuthenticated = !!user;
 
   return (
@@ -261,7 +300,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         checkEmailVerification,
         resendVerificationEmail,
         emailVerified,
-        setEmailVerified
+        setEmailVerified,
+        sendResetLink,
+        resetPassword
       }}
     >
       {children}
