@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowDownIcon, ArrowUpIcon, SearchIcon, ArrowRightIcon, BanknoteIcon } from 'lucide-react';
@@ -6,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 
-export interface Transaction {
+interface Transaction {
   id: string;
   date: string;
   description: string;
@@ -14,16 +13,77 @@ export interface Transaction {
   type: 'income' | 'expense' | 'credit' | 'payment';
   category: string;
   balanceAfter: number;
+  status: 'pending' | 'verified' | 'rejected';
 }
 
 interface TransactionHistoryProps {
   transactions: Transaction[];
+  creditLimit: number;
 }
 
-const TransactionHistory: React.FC<TransactionHistoryProps> = ({ transactions }) => {
+const StatusBadge = ({ status }: { status: Transaction['status'] }) => {
+  const variants = {
+    pending: 'bg-yellow-100 text-yellow-800',
+    verified: 'bg-green-100 text-green-800',
+    rejected: 'bg-red-100 text-red-800',
+  };
+
+  return (
+    <span className={`px-2 py-1 rounded text-xs ${variants[status]}`}>
+      {status === 'pending' && 'Pendiente'}
+      {status === 'verified' && 'Verificado'}
+      {status === 'rejected' && 'Rechazado'}
+    </span>
+  );
+};
+
+const TransactionHistory: React.FC<TransactionHistoryProps> = ({ 
+  transactions, 
+  creditLimit 
+}) => {
   const [searchTerm, setSearchTerm] = React.useState('');
   
-  const filteredTransactions = transactions.filter(transaction => 
+  // Función para calcular balances históricos correctos
+  const calculateHistoricalBalances = () => {
+
+ // 1. Ordenar transacciones por fecha (más reciente primero)
+    const sortedTransactions = [...transactions].sort((a, b) => 
+      // parseDateString(b.transaction_date).getTime() - parseDateString(a.transaction_date).getTime()
+      new Date(b.transaction_date).getTime() - new Date(a.transaction_date).getTime()
+    );
+
+    
+
+    // 2. Calcular balances acumulados desde el inicio
+    let runningBalance = creditLimit;
+    const transactionsWithBalance = [];
+
+    // Procesar desde la más antigua a la más reciente
+    for (let i = sortedTransactions.length - 1; i >= 0; i--) {
+      const transaction = sortedTransactions[i];
+
+      
+      if (transaction.status === 'verified') {
+        // if (transaction.type === 'income') {
+        //   runningBalance += transaction.amount;
+        // } else {
+          runningBalance += transaction.amount;
+        // }
+      }
+
+      transactionsWithBalance.push({
+        ...transaction,
+        balanceAfter: runningBalance
+      });
+    }
+
+    return transactionsWithBalance.reverse(); // Devolver en orden cronológico inverso
+    // return transactionsWithBalance; // Devolver en orden cronológico inverso
+  };
+
+  const transactionsWithBalance = calculateHistoricalBalances();
+  
+  const filteredTransactions = transactionsWithBalance.filter(transaction => 
     transaction.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
     transaction.category.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -49,7 +109,7 @@ const TransactionHistory: React.FC<TransactionHistoryProps> = ({ transactions })
         </div>
       </div>
 
-      <div className="space-y-3 max-h-[450px] overflow-y-auto pr-1 custom-scrollbar">
+      <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1 custom-scrollbar">
         {filteredTransactions.length > 0 ? (
           filteredTransactions.map((transaction, index) => (
             <TransactionItem 
@@ -68,19 +128,31 @@ const TransactionHistory: React.FC<TransactionHistoryProps> = ({ transactions })
   );
 };
 
-const TransactionItem: React.FC<{ transaction: Transaction; index: number }> = ({ transaction, index }) => {
+const TransactionItem: React.FC<{ transaction: Transaction & { balanceAfter: number }; index: number }> = ({ 
+  transaction, 
+  index 
+}) => {
   const formattedAmount = new Intl.NumberFormat('es-ES', {
     style: 'currency',
-    currency: 'EUR',
+    currency: 'USD',
     signDisplay: 'never',
   }).format(Math.abs(transaction.amount));
 
   const formattedBalanceAfter = new Intl.NumberFormat('es-ES', {
     style: 'currency',
-    currency: 'EUR',
+    currency: 'USD',
   }).format(transaction.balanceAfter);
 
-  // Función para determinar los detalles del tipo de transacción
+  // const formattedDate = transaction.transaction_date;
+  const formattedDate = new Date(transaction.transaction_date).toLocaleString('es-ES', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  });
+
   const getTransactionTypeDetails = () => {
     switch(transaction.type) {
       case 'income':
@@ -94,21 +166,7 @@ const TransactionItem: React.FC<{ transaction: Transaction; index: number }> = (
         return { 
           icon: <ArrowUpIcon className="h-5 w-5" />, 
           bgColor: "bg-red-100", 
-          textColor: "text-red-600",
-          prefix: "-"
-        };
-      case 'credit':
-        return { 
-          icon: <BanknoteIcon className="h-5 w-5" />, 
-          bgColor: "bg-blue-100", 
-          textColor: "text-blue-600",
-          prefix: "+"
-        };
-      case 'payment':
-        return { 
-          icon: <ArrowRightIcon className="h-5 w-5" />, 
-          bgColor: "bg-amber-100", 
-          textColor: "text-amber-600",
+          textColor: transaction.status === 'rejected' ? 'text-red-400' : "text-red-600",
           prefix: "-"
         };
       default:
@@ -139,19 +197,25 @@ const TransactionItem: React.FC<{ transaction: Transaction; index: number }> = (
           )}>
             {icon}
           </div>
-          <div>
-            <h4 className="font-medium text-sm">{transaction.description}</h4>
-            <div className="flex items-center space-x-2">
-              <p className="text-xs text-muted-foreground">{transaction.date}</p>
+          <div className="flex-1">
+            <div className="flex items-center justify-between">
+              <h4 className="font-medium text-sm">{transaction.description}</h4>
+              <StatusBadge status={transaction.status} />
+            </div>
+            <div className="flex items-center space-x-2 mt-1">
+              <p className="text-xs text-muted-foreground">{formattedDate}</p>
               <span className="w-1 h-1 bg-muted-foreground rounded-full"></span>
-              <Badge variant="outline" className="text-xs capitalize px-2 py-0 h-5">{transaction.category}</Badge>
+              <Badge variant="outline" className="text-xs capitalize px-2 py-0 h-5">
+                {transaction.category}
+              </Badge>
             </div>
           </div>
         </div>
         <div className="text-right">
           <p className={cn(
             "font-semibold",
-            textColor
+            textColor,
+            transaction.status === 'rejected' && 'line-through opacity-75'
           )}>
             {prefix}{formattedAmount}
           </p>

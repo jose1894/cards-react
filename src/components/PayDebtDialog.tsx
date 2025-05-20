@@ -1,126 +1,162 @@
-
-import React from 'react';
-import { z } from 'zod';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { toast } from 'sonner';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import React, { useState } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Loader2Icon } from 'lucide-react';
+import { Textarea } from './ui/textarea';
+import { useToast } from '@/hooks/use-toast';
 
 interface PayDebtDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   pendingDebt: number;
-  onPayDebt: (amount: number) => void;
+  availableBalance: number;
+  onPayDebt: (amount: number, reference: string, description: string) => Promise<{
+    success: boolean;
+    transaction?: any;
+    message?: string;
+  }>;
 }
 
-const formSchema = z.object({
-  amount: z.string()
-    .refine(val => !isNaN(Number(val)), {
-      message: 'El monto debe ser un número válido',
-    })
-    .refine(val => Number(val) > 0, {
-      message: 'El monto debe ser mayor que cero',
-    })
-});
+export default function PayDebtDialog({ open, onOpenChange, pendingDebt, availableBalance, onPayDebt }: PayDebtDialogProps) {
+  const [amount, setAmount] = useState('');
+  const [reference, setReference] = useState('');
+  const [description, setDescription] = useState('');
+  const [isProcessing, setIsProcessing] = useState(false);
+  const { toast } = useToast();
 
-const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
-  open,
-  onOpenChange,
-  pendingDebt,
-  onPayDebt,
-}) => {
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      amount: pendingDebt > 0 ? pendingDebt.toString() : '',
-    },
-  });
-  
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    const amount = parseFloat(values.amount);
-    
-    if (amount > pendingDebt && pendingDebt > 0) {
-      toast.error(`El monto no puede ser mayor que tu deuda pendiente de ${new Intl.NumberFormat('es-ES', {
-        style: 'currency',
-        currency: 'EUR'
-      }).format(pendingDebt)}`);
+  const handleSubmit = async () => {
+    if (!amount || parseFloat(amount) <= 0 || parseFloat(amount) > pendingDebt) {
+      toast.error({
+        title: 'Error',
+        description: 'Ingrese un monto válido que no exceda su deuda',
+      });
       return;
     }
-    
-    onPayDebt(amount);
-    form.reset();
-    onOpenChange(false);
-    
-    toast.success('Pago realizado correctamente');
-  }
-  
+
+    setIsProcessing(true);
+    try {
+      const { success, transaction, message } = await onPayDebt(
+        parseFloat(amount), 
+        reference, 
+        description
+      );
+
+      if (success) {
+        toast.success({
+          title: 'Pago registrado',
+          description: message || 'Tu pago está pendiente de verificación',
+        });
+        onOpenChange(false);
+        setAmount('');
+        setReference('');
+        setDescription('');
+      } else {
+        toast.error({
+          title: 'Error',
+          description: message || 'Error al procesar el pago',
+        });
+      }
+    } catch (error) {
+      console.error('Error processing payment:', error);
+      toast.error({
+        title: 'Error',
+        description: 'Ocurrió un error al procesar el pago',
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Pagar deuda</DialogTitle>
+          <DialogTitle>Pagar Deuda</DialogTitle>
           <DialogDescription>
-            Introduce el monto que deseas pagar de tu deuda pendiente.
+            Ingrese el monto y detalles del pago. Estará pendiente hasta verificación.
           </DialogDescription>
         </DialogHeader>
         
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
-            <FormField
-              control={form.control}
-              name="amount"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Monto a pagar</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="0.00"
-                      {...field}
-                      type="number"
-                      step="0.01"
-                      min="0"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+        <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="amount" className="text-right">
+              Monto ($)
+            </Label>
+            <Input
+              id="amount"
+              type="number"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="col-span-3"
+              placeholder="Ej: 500.00"
+              max={pendingDebt}
+              min="0.01"
+              step="0.01"
             />
-            
-            <div className="text-sm text-muted-foreground mt-2">
-              <p>Deuda pendiente: {new Intl.NumberFormat('es-ES', {
-                style: 'currency',
-                currency: 'EUR'
-              }).format(pendingDebt)}</p>
-            </div>
-            
-            <DialogFooter>
-              <Button variant="outline" type="button" onClick={() => onOpenChange(false)}>
-                Cancelar
-              </Button>
-              <Button type="submit">Pagar</Button>
-            </DialogFooter>
-          </form>
-        </Form>
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="reference" className="text-right">
+              Referencia
+            </Label>
+            <Input
+              id="reference"
+              type="text"
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+              className="col-span-3"
+              placeholder="Número de referencia bancaria"
+            />
+          </div>
+
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="description" className="text-right">
+              Descripción
+            </Label>
+            <Textarea
+              id="description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="col-span-3"
+              placeholder="Detalla el propósito de este pago (requerido)"
+              required
+              rows={3}
+            />
+          </div>
+
+          <div className="text-sm text-muted-foreground mt-2 space-y-1">
+            <p>Deuda pendiente: {new Intl.NumberFormat('es-ES', {
+              style: 'currency',
+              currency: 'USD'
+            }).format(pendingDebt)}</p>
+            <p className="text-yellow-600">Nota: El pago no afectará tu balance hasta ser verificado</p>
+          </div>
+        </div>
+        
+        <DialogFooter>
+          <Button 
+            type="button"
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isProcessing}
+          >
+            Cancelar
+          </Button>
+          <Button 
+            type="button"
+            onClick={handleSubmit}
+            disabled={!amount || parseFloat(amount) > pendingDebt || isProcessing || !description.trim()}
+          >
+            {isProcessing ? (
+              <>
+                <Loader2Icon className="h-4 w-4 animate-spin mr-2" />
+                Procesando...
+              </>
+            ) : 'Registrar Pago'}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
-};
-
-export default PayDebtDialog;
+}

@@ -16,38 +16,56 @@ import { UserService } from '@/services/User';
 import { RequestCard } from '@/services/RequestCard';
 import ThemeBackground from '@/components/ThemeBackground';
 import { useNavigate } from 'react-router-dom';
-import BusinessCard from '@/components/BusinessCard';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { PaymentService } from '@/services/Payment';
+import { useToast } from '@/hooks/use-toast';
 
 const Dashboard = () => {
   const [creditCards, setCreditCards] = useState<any[] | null>(null);
   const [requests, setRequests] = useState<any[] | null>(null);
   const [creditCardData, setCreditCardData] = useState(cardData);
-  const [transactions, setTransactions] = useState(transactionData);
   const [showExtensionDialog, setShowExtensionDialog] = useState(false);
   const [showPayDebtDialog, setShowPayDebtDialog] = useState(false);
-  const [isLoading, setIsLoading] = useState(true); // Nuevo estado para carga
+  const [showPayConsumptionDialog, setShowPayConsumptionDialog] = useState(false);
+  const [payConsumptionAmount, setPayConsumptionAmount] = useState('');
+  const [payConsumptionDescription, setPayConsumptionDescription] = useState('');
+  const [isLoading, setIsLoading] = useState(true);
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [availableBalance, setAvailableBalance] = useState(0);
+  const [pendingDebt, setPendingDebt] = useState(0);
+  const [transactions, setTransactions] = useState<any[]>([]);
+  const [activeCard, setActiveCard] = useState<any>(null);
   const { user, logout } = useAuth();
   const { getCards } = UserService();
   const { getRequests, cardRequest } = RequestCard();
+  const { payConsumption, createPaymentOrder  } = PaymentService();
   const { isSidebarCollapsed, toggleSidebar } = useSidebar();
   const [isRequesting, setIsRequesting] = useState(false);
   const navigate = useNavigate(); 
+  const {toast} = useToast();
 
   useEffect(() => {
     const fetchData = async () => {
-      // Verificación de perfil primero
-      console.log('Dashboard cargo');
       if (user) {
-        const requiredFields = ['municipality', 'gender', 'date_of_birth', 'address', 'phone_number',];
+        const requiredFields = ['municipality', 'gender', 'date_of_birth', 'address', 'phone_number'];
         const isProfileIncomplete = requiredFields.some(field => !user[field]);
         
         if (isProfileIncomplete) {
           navigate('/profile');
-          return; // Importante: Detener la ejecución aquí
+          return;
         }
       }
   
-      // Si el perfil está completo, continuar con la carga de datos
       setIsLoading(true);
       
       try {
@@ -58,6 +76,27 @@ const Dashboard = () => {
         
         setCreditCards(cardsResponse);
         setRequests(requestsResponse);
+        
+        if (cardsResponse.length > 0) {
+          const firstCard = cardsResponse[0];
+          setAvailableBalance(firstCard.balance);
+          setPendingDebt(firstCard.debt);          
+          setActiveCard(firstCard);
+          // Mapear transacciones al formato del frontend
+          const formattedTransactions = firstCard.transactions.map((t: any) => ({
+            id: t.id,
+            // date: new Date(t.transaction_date).toLocaleDateString('es-ES'),
+            transaction_date: t.transaction_date,
+            description: t.description,
+            amount: t.amount,
+            type: t.type,
+            category: t.type == 'expense' ? 'Consumo' : 'Abono', // Puedes ajustar según tu lógica
+            balanceAfter: firstCard.available_credit, // Actualizado
+            status: t.status
+          }));
+          
+          setTransactions(formattedTransactions);
+        }
       } catch (error) {
         console.error('Error fetching data:', error);
       } finally {
@@ -66,29 +105,126 @@ const Dashboard = () => {
     };
   
     fetchData();
-  }, [user, navigate]); // Asegurar que user esté en las dependencias
+  }, [user, navigate]);
 
   const handleCardRequest = async () => {
     setIsRequesting(true);
     const { success, request } = await cardRequest();
     
     if (success && request) {
-      // Actualizar el estado local inmediatamente
       setRequests(prev => prev ? [...prev, request] : [request]);
     }
     setIsRequesting(false);
   };
 
   const handleRequestExtension = (amount: number) => {
-    // Lógica existente...
+    // Lógica para solicitar extensión
   };
 
-  const handlePayDebt = (amount: number) => {
-    // Lógica existente...
+  // Modificar el handler de pagar deuda
+  const handlePayDebt = async (amount: number, reference: string, description: string) => {
+    try {
+      const { success, transaction, message } = await createPaymentOrder(
+        amount, 
+        reference, 
+        description,
+      );
+      console.log('Transacción:', transaction);
+
+      if (success && transaction) {
+        // Agregar la transacción pendiente a la lista
+        const newTransaction = {
+          ...transaction,
+          balanceAfter: activeCard.available_credit, // Mantener el mismo balance hasta verificación
+          category: 'Pago de deuda',
+          transaction_date: new Date().toISOString()
+        };
+
+        setTransactions([newTransaction, ...transactions]);
+        
+        // toast.success({
+        //   title: 'Pago registrado',
+        //   description: message || 'Tu pago está pendiente de verificación',
+        // });
+
+        return { success: true, transaction: newTransaction };
+      }
+
+      throw new Error(message || 'Error al registrar el pago');
+    } catch (error) {
+      // toast.error({
+      //   title: 'Error',
+      //   description: error.message,
+      //   });
+      return { success: false };
+    }
+  };
+
+  const handlePayConsumption = async () => {
+    if (!payConsumptionDescription.trim()) {
+      alert('Por favor ingresa una descripción del pago');
+      return;
+    }
+
+    setIsProcessingPayment(true);
+    const amount = parseFloat(payConsumptionAmount);
+    
+    if (isNaN(amount) || amount <= 0) {
+      alert('Ingrese un monto válido');
+      setIsProcessingPayment(false);
+      return;
+    }
+    console.log('Monto:', amount);
+    const { success, transaction, updatedCard, message } = await payConsumption(amount, payConsumptionDescription);
+
+    if (success) {
+        // Crear nueva transacción con el formato correcto
+        const newTransaction = {
+            id: transaction.id,
+            transaction_date: transaction.transaction_date,
+            description: transaction.description,
+            amount: transaction.amount,
+            type: transaction.type,
+            category: 'Consumo',
+            balanceAfter: updatedCard.balance, // Usar el nuevo balance
+            status: transaction.status
+        };
+
+        console.log('Transaction ', newTransaction)
+
+        // Actualizar estados
+        setActiveCard(prev => ({
+          ...prev,
+          balance: updatedCard.balance,
+          transactions: [newTransaction, ...prev.transactions]
+        }));
+        setTransactions([newTransaction, ...activeCard.transactions]); // Mantener transacciones existentes
+        
+        setCreditCards(creditCards?.map(card => 
+            card.id === activeCard.id ? updatedCard : card
+        ) || []);
+
+        setShowPayConsumptionDialog(false);
+        setPayConsumptionAmount('');
+        setPayConsumptionDescription('');
+        setIsProcessingPayment(false);
+
+        toast.success({
+          title: 'Pago exitoso',
+          description: message
+        });
+    } else {
+      toast.error({
+        title: 'Error al procesar el pago',
+        description: message
+      });
+    }
+
+
+    setIsProcessingPayment(false);
   };
 
   const renderCardContent = () => {
-    // Mostrar spinner mientras carga
     if (isLoading) {
       return (
         <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
@@ -98,19 +234,30 @@ const Dashboard = () => {
       );
     }
 
-    // 1. Si tiene tarjetas aprobadas
-    if (creditCards && creditCards.length > 0) {
+
+
+                
+    if (activeCard) {
       return (
         <>
-          <CreditCard 
-            cardNumber={creditCards[0].card_number}
-            cardHolder={user.full_name}
-            expiryDate={creditCards[0].expiry_date}
-            balance={creditCards[0]?.balance || creditCards[0].credit_limit}
-            creditLimit={creditCards[0].credit_limit}
-            availableCredit={creditCards[0].credit_limit}
-          />
-          {/* <BusinessCard /> */}
+        <CreditCard 
+          cardNumber={activeCard.card_number}
+          cardHolder={user.full_name}
+          expiryDate={activeCard.expiry_date}
+          balance={activeCard.balance}
+          creditLimit={activeCard.credit_limit}
+          availableCredit={availableBalance}
+          pendingDebt={pendingDebt}
+        />
+
+        {/* <CreditCard 
+                    cardNumber={activeCard.card_number}
+                    cardHolder={user.full_name}
+                    expiryDate={activeCard.expiry_date}
+                    balance={activeCard.balance}
+                    creditLimit={activeCard.credit_limit}
+                    availableCredit={activeCard.available_credit}
+                /> */}
 
           <div className="flex justify-between gap-2 mt-6">
             <Button 
@@ -122,10 +269,19 @@ const Dashboard = () => {
               Solicitar Extensión
             </Button>
             <Button 
+              onClick={() => setShowPayConsumptionDialog(true)}
+              className="flex-1 gap-2 bg-green-600 text-white hover:bg-green-500"
+              variant="outline"
+              disabled={availableBalance <= 0}
+            >
+              <BanknoteIcon className="h-4 w-4" />
+              Pagar Consumo
+            </Button>
+            <Button 
               onClick={() => setShowPayDebtDialog(true)}
               className="flex-1 gap-2"
               variant="default"
-              disabled={creditCardData.pendingDebt <= 0}
+              disabled={pendingDebt <= 0}
             >
               <BanknoteIcon className="h-4 w-4" />
               Pagar Deuda
@@ -135,7 +291,6 @@ const Dashboard = () => {
       );
     }
 
-    // 2. Si no tiene tarjetas pero tiene solicitudes pendientes
     if (requests?.length) {
       const pendingRequest = requests.find(req => 
         req.status === 'pending' || req.status === 'PENDING'
@@ -186,7 +341,6 @@ const Dashboard = () => {
       }
     }
 
-    // 3. No tiene tarjetas ni solicitudes
     return (
       <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
         <div className="flex items-center gap-3 bg-blue-50 text-blue-800 px-4 py-3 rounded-lg">
@@ -241,7 +395,6 @@ const Dashboard = () => {
             </motion.div>
             {renderCardContent()}
             
-            {/* Solo mostrar tabs cuando ya cargó la información */}
             {!isLoading && (
               <motion.div 
                 initial={{ opacity: 0 }}
@@ -268,7 +421,11 @@ const Dashboard = () => {
                         </div>
                       </div>
                     </div>
-                    <TransactionHistory transactions={transactions} />
+                    
+                    <TransactionHistory 
+                      transactions={transactions} 
+                      creditLimit={activeCard?.credit_limit || 0}
+                    />
                   </TabsContent>
                   <TabsContent value="statistics" className="flex items-center justify-center h-64 text-muted-foreground">
                     <div className="text-center">
@@ -287,7 +444,7 @@ const Dashboard = () => {
             )}
           </div>
 
-          
+          {/* Diálogos */}
           <CreditExtensionDialog 
             open={showExtensionDialog} 
             onOpenChange={setShowExtensionDialog}
@@ -299,9 +456,83 @@ const Dashboard = () => {
           <PayDebtDialog 
             open={showPayDebtDialog} 
             onOpenChange={setShowPayDebtDialog}
-            pendingDebt={creditCardData.pendingDebt}
+            pendingDebt={pendingDebt}
+            availableBalance={availableBalance}
             onPayDebt={handlePayDebt}
           />
+          
+        {/* Diálogo de Pagar Consumo */}
+          <Dialog open={showPayConsumptionDialog} onOpenChange={setShowPayConsumptionDialog}>
+            <DialogContent className="sm:max-w-[425px]">
+              <DialogHeader>
+                <DialogTitle>Pagar Consumo</DialogTitle>
+                <DialogDescription>
+                  Ingresa el monto y la descripción del pago de consumo.
+                </DialogDescription>
+              </DialogHeader>
+              
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="amount" className="text-right">
+                    Monto ($)
+                  </Label>
+                  <Input
+                    id="amount"
+                    type="number"
+                    value={payConsumptionAmount}
+                    onChange={(e) => setPayConsumptionAmount(e.target.value)}
+                    className="col-span-3"
+                    placeholder="Ej: 500.00"
+                    min="0"
+                    step="0.01"
+                    disabled={isProcessingPayment}
+                  />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="description" className="text-right">
+                    Descripción
+                  </Label>
+                  <Textarea
+                    id="description"
+                    value={payConsumptionDescription}
+                    onChange={(e) => setPayConsumptionDescription(e.target.value)}
+                    className="col-span-3"
+                    placeholder="Detalla el propósito de este pago (requerido)"
+                    required
+                    rows={3}
+                    disabled={isProcessingPayment}
+                  />
+                </div>
+                {availableBalance < parseFloat(payConsumptionAmount) && (
+                  <div className="text-red-500 text-sm mt-2">
+                    Advertencia: El monto excede tu saldo disponible
+                  </div>
+                )}
+              </div>
+              <DialogFooter>
+                <Button 
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowPayConsumptionDialog(false)}
+                  disabled={isProcessingPayment}
+                >
+                  Cancelar
+                </Button>
+                <Button 
+                  type="button"
+                  onClick={handlePayConsumption}
+                  disabled={!payConsumptionAmount || !payConsumptionDescription.trim() || isProcessingPayment}
+                >
+                  {isProcessingPayment ? (
+                    <>
+                      <Loader2Icon className="h-4 w-4 animate-spin mr-2" />
+                      Procesando...
+                    </>
+                  ) : 'Confirmar Pago'}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       </ThemeBackground>
     </div>

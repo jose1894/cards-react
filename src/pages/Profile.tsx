@@ -46,7 +46,7 @@ const Profile = () => {
     date_of_birth: user.date_of_birth ? user.date_of_birth : '',
     email: user.email || '',
     phone_number: user.phone_number || '',
-    municipality: user.municipality ? String(user.municipality) : '13', // Convierte a string
+    municipality: user.municipality ? String(user.municipality) : '14', // Convierte a string
     address: user.address || '',
     employee: user.employee || null,
     company_rif: user.company_rif || null,
@@ -478,10 +478,11 @@ const Profile = () => {
                         <SelectItem value="7">Los Guayos</SelectItem>
                         <SelectItem value="8">Miranda</SelectItem>
                         <SelectItem value="9">Montalbán</SelectItem>
-                        <SelectItem value="10">Puerto Cabello</SelectItem>
-                        <SelectItem value="11">San Diego</SelectItem>
-                        <SelectItem value="12">San Joaquín</SelectItem>
-                        <SelectItem value="13">Valencia</SelectItem>
+                        <SelectItem value="10">Naguanagua</SelectItem>
+                        <SelectItem value="11">Puerto Cabello</SelectItem>
+                        <SelectItem value="12">San Diego</SelectItem>
+                        <SelectItem value="13">San Joaquín</SelectItem>
+                        <SelectItem value="14">Valencia</SelectItem>
                       </SelectContent>
                     </Select>
                     {fieldErrors.municipality && (

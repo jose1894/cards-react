@@ -22,13 +22,12 @@ const VerifyEmail = () => {
     setIsResending(true);
     try {
       await resendVerificationEmail();
-      toast({
+      toast.success({
         title: 'Email reenviado',
         description: 'Hemos enviado un nuevo enlace de verificación a tu correo.',
       });
     } catch (error) {
-      toast({
-        variant: 'destructive',
+      toast.error({
         title: 'Error',
         description: 'No pudimos reenviar el email de verificación.',
       });

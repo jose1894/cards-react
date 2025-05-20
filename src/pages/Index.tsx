@@ -22,7 +22,7 @@ const Index = () => {
     // Crear nueva transacción
     const newTransaction: Transaction = {
       id: `t${transactions.length + 1}`,
-      date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }),
+      transaction_date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }),
       description: 'Extensión de crédito',
       amount: amount,
       type: 'credit',
@@ -46,7 +46,7 @@ const Index = () => {
     // Crear nueva transacción
     const newTransaction: Transaction = {
       id: `t${transactions.length + 1}`,
-      date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }),
+      transaction_date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }),
       description: 'Pago de deuda',
       amount: amount,
       type: 'payment',

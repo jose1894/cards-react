@@ -63,7 +63,7 @@ const CreditExtensionDialog: React.FC<CreditExtensionDialogProps> = ({
     if (amount > maxExtension) {
       toast.error(`El monto máximo permitido es de ${new Intl.NumberFormat('es-ES', {
         style: 'currency',
-        currency: 'EUR'
+        currency: 'USD'
       }).format(maxExtension)}`);
       return;
     }
@@ -111,11 +111,11 @@ const CreditExtensionDialog: React.FC<CreditExtensionDialogProps> = ({
             <div className="text-sm text-muted-foreground mt-2">
               <p>Crédito disponible: {new Intl.NumberFormat('es-ES', {
                 style: 'currency',
-                currency: 'EUR'
+                currency: 'USD'
               }).format(availableCredit)}</p>
               <p>Monto máximo permitido: {new Intl.NumberFormat('es-ES', {
                 style: 'currency',
-                currency: 'EUR'
+                currency: 'USD'
               }).format(maxExtension)}</p>
             </div>
             

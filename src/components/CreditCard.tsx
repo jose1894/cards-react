@@ -9,6 +9,7 @@ interface CreditCardProps {
   balance: number;
   creditLimit: number;
   availableCredit: number;
+  pendingDebt: number;
 }
 
 const CreditCard: React.FC<CreditCardProps> = ({
@@ -17,13 +18,15 @@ const CreditCard: React.FC<CreditCardProps> = ({
   expiryDate,
   balance,
   creditLimit,
-  availableCredit
+  availableCredit,
+  pendingDebt
 }) => {
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('es-ES', {
       style: 'currency',
-      currency: 'EUR'
+      currency: 'USD'
     }).format(value);
+
 
   const formattedBalance = formatCurrency(balance);
   const formattedCreditLimit = formatCurrency(creditLimit);
