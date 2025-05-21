@@ -30,6 +30,27 @@ import { Textarea } from '@/components/ui/textarea';
 import { PaymentService } from '@/services/Payment';
 import { useToast } from '@/hooks/use-toast';
 
+interface Transaction {
+  id: string;
+  transaction_date: string;
+  description: string;
+  amount: number;
+  type: 'income' | 'expense' | 'payment';
+  category: string;
+  balanceAfter: number;
+  status: 'pending' | 'verified' | 'rejected';
+}
+
+interface CreditCard {
+  id: string;
+  card_number: string;
+  balance: number;
+  credit_limit: number;
+  debt: number;
+  expiry_date: string;
+  transactions: Transaction[];
+}
+
 const Dashboard = () => {
   const [creditCards, setCreditCards] = useState<any[] | null>(null);
   const [requests, setRequests] = useState<any[] | null>(null);
@@ -53,6 +74,13 @@ const Dashboard = () => {
   const [isRequesting, setIsRequesting] = useState(false);
   const navigate = useNavigate(); 
   const {toast} = useToast();
+
+  useEffect(() => {
+    if (activeCard) {
+      setAvailableBalance(activeCard.balance);
+      setPendingDebt(activeCard.debt);
+    }
+  }, [activeCard]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -88,7 +116,7 @@ const Dashboard = () => {
             // date: new Date(t.transaction_date).toLocaleDateString('es-ES'),
             transaction_date: t.transaction_date,
             description: t.description,
-            amount: t.amount,
+            amount: parseFloat(t.amount),
             type: t.type,
             category: t.type == 'expense' ? 'Consumo' : 'Abono', // Puedes ajustar según tu lógica
             balanceAfter: firstCard.available_credit, // Actualizado
@@ -121,42 +149,60 @@ const Dashboard = () => {
     // Lógica para solicitar extensión
   };
 
-  // Modificar el handler de pagar deuda
   const handlePayDebt = async (amount: number, reference: string, description: string) => {
     try {
-      const { success, transaction, message } = await createPaymentOrder(
+      setIsProcessingPayment(true);
+      
+      const { success, transaction, updatedCard, message } = await createPaymentOrder(
         amount, 
         reference, 
-        description,
+        description
       );
-      console.log('Transacción:', transaction);
 
-      if (success && transaction) {
-        // Agregar la transacción pendiente a la lista
+      if (success && transaction && updatedCard) {
+        // 1. Crear nueva transacción (con validación)
         const newTransaction = {
-          ...transaction,
-          balanceAfter: activeCard.available_credit, // Mantener el mismo balance hasta verificación
-          category: 'Pago de deuda',
-          transaction_date: new Date().toISOString()
+          id: transaction.id, // ID de respaldo
+          transaction_date: transaction.transaction_date,
+          description: description || `Pago de deuda ${reference}`,
+          amount: parseFloat(transaction.amount) || amount,
+          type: transaction.type,
+          category: 'Abono',
+          balanceAfter: updatedCard.balance,
+          status: 'pending'
         };
+        // 2. Crear nuevo array de forma completamente inmutable
+        const currentTransactions = Array.isArray(transactions) ? transactions : [];
+        const updatedTransactions = [newTransaction, ...currentTransactions];
 
-        setTransactions([newTransaction, ...transactions]);
+        // 3. Actualización en secuencia correcta
+        setActiveCard(updatedCard);
+        setPendingDebt(updatedCard.debt);
+        setAvailableBalance(updatedCard.balance);
         
-        // toast.success({
-        //   title: 'Pago registrado',
-        //   description: message || 'Tu pago está pendiente de verificación',
-        // });
+        // 4. Actualizar transactions con nuevo array
+        setTransactions(updatedTransactions);
+        
+        // 5. Forzar actualización de creditCards
+        setCreditCards(prev => {
+          if (!prev) return [updatedCard];
+          return prev.map(card => 
+            card.id === activeCard?.id ? updatedCard : card
+          );
+        });
 
         return { success: true, transaction: newTransaction };
       }
 
-      throw new Error(message || 'Error al registrar el pago');
+      throw new Error(message || 'Error en el servidor');
     } catch (error) {
-      // toast.error({
-      //   title: 'Error',
-      //   description: error.message,
-      //   });
-      return { success: false };
+      toast.error({
+        title: 'Error',
+        description: error.message
+      });
+      return false;
+    } finally {
+      setIsProcessingPayment(false);
     }
   };
 
@@ -174,31 +220,25 @@ const Dashboard = () => {
       setIsProcessingPayment(false);
       return;
     }
-    console.log('Monto:', amount);
+    
     const { success, transaction, updatedCard, message } = await payConsumption(amount, payConsumptionDescription);
-
     if (success) {
         // Crear nueva transacción con el formato correcto
+        setAvailableBalance(updatedCard.balance);
         const newTransaction = {
             id: transaction.id,
             transaction_date: transaction.transaction_date,
             description: transaction.description,
-            amount: transaction.amount,
+            amount: parseFloat(transaction.amount),
             type: transaction.type,
             category: 'Consumo',
             balanceAfter: updatedCard.balance, // Usar el nuevo balance
             status: transaction.status
         };
 
-        console.log('Transaction ', newTransaction)
-
         // Actualizar estados
-        setActiveCard(prev => ({
-          ...prev,
-          balance: updatedCard.balance,
-          transactions: [newTransaction, ...prev.transactions]
-        }));
-        setTransactions([newTransaction, ...activeCard.transactions]); // Mantener transacciones existentes
+        setActiveCard(updatedCard);
+        setTransactions([newTransaction, ...transactions]); // Mantener transacciones existentes
         
         setCreditCards(creditCards?.map(card => 
             card.id === activeCard.id ? updatedCard : card
@@ -249,15 +289,6 @@ const Dashboard = () => {
           availableCredit={availableBalance}
           pendingDebt={pendingDebt}
         />
-
-        {/* <CreditCard 
-                    cardNumber={activeCard.card_number}
-                    cardHolder={user.full_name}
-                    expiryDate={activeCard.expiry_date}
-                    balance={activeCard.balance}
-                    creditLimit={activeCard.credit_limit}
-                    availableCredit={activeCard.available_credit}
-                /> */}
 
           <div className="flex justify-between gap-2 mt-6">
             <Button 
@@ -425,6 +456,7 @@ const Dashboard = () => {
                     <TransactionHistory 
                       transactions={transactions} 
                       creditLimit={activeCard?.credit_limit || 0}
+                      key={transactions.length}
                     />
                   </TabsContent>
                   <TabsContent value="statistics" className="flex items-center justify-center h-64 text-muted-foreground">

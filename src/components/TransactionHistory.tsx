@@ -55,14 +55,13 @@ const TransactionHistory: React.FC<TransactionHistoryProps> = ({
     
 
     // 2. Calcular balances acumulados desde el inicio
-    let runningBalance = creditLimit;
+    let runningBalance = parseFloat(creditLimit);
     const transactionsWithBalance = [];
 
     // Procesar desde la más antigua a la más reciente
     for (let i = sortedTransactions.length - 1; i >= 0; i--) {
       const transaction = sortedTransactions[i];
 
-      
       if (transaction.status === 'verified') {
         // if (transaction.type === 'income') {
         //   runningBalance += transaction.amount;
