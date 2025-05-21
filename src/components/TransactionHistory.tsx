@@ -196,7 +196,7 @@ const TransactionItem: React.FC<{ transaction: Transaction & { balanceAfter: num
           )}>
             {icon}
           </div>
-          <div className="flex-1">
+          <div cslassName="flex-1">
             <div className="flex items-center justify-between">
               <h4 className="font-medium text-sm">{transaction.description}</h4>
               <StatusBadge status={transaction.status} />
@@ -209,6 +209,7 @@ const TransactionItem: React.FC<{ transaction: Transaction & { balanceAfter: num
               </Badge>
             </div>
           </div>
+
         </div>
         <div className="text-right">
           <p className={cn(
