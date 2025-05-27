@@ -25,9 +25,6 @@ const PasswordRecovery = () => {
       // Simulamos un retardo de red
       const response = await sendResetLink(email);
       
-      // En un caso real, aquí llamarías a tu API para enviar el correo
-      console.log("Enviando correo de recuperación a:", email);
-      
       setEmailSent(true);
       toast.success({
         title: 'Correo enviado',
@@ -54,10 +51,10 @@ const PasswordRecovery = () => {
           className="w-full max-w-md"
         >
           <div className="mb-8 text-center">
-            <h1 className="text-3xl font-bold text-white">
+            <h1 className="text-3xl font-bold">
               {emailSent ? 'Revisa tu correo' : 'Recuperar contraseña'}
             </h1>
-            <p className="mt-2 text-gray-200">
+            <p className="mt-2 text-gray-600">
               {emailSent 
                 ? 'Hemos enviado un enlace para restablecer tu contraseña.'
                 : 'Ingresa tu correo electrónico para recibir un enlace de recuperación.'}

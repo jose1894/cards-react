@@ -114,10 +114,25 @@ const Profile = () => {
     }
   };
 
+  const handleDocumentNumber = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    // Solo permitir números
+    if (/^\d*$/.test(value)) {
+      setFormDataState((prevData) => ({
+      ...prevData,
+      document_number: value,
+    }));
+    }
+  };
+
   // Función para manejar el envío del formulario
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFieldErrors({}); // Limpiar errores anteriores
+
+    if (formDataState.image_url === HOST_URL + '/') {
+      formDataState.image = null; // Si la URL de la imagen es la predeterminada, establecerla como null
+    }
 
     // Convertir formData a FormData para enviar archivos
     const formData = new FormData();
@@ -190,13 +205,13 @@ const Profile = () => {
             className='flex flex-col items-center justify-between my-6'
             >
 
-            <h1 className="text-2xl font-semibold text-white">Editar Perfil</h1>
-            <p className="text-sm text-muted-foreground">Hola, {user.full_name}</p>
-            <p className="text-sm text-muted-foreground">Gestiona tu perfil de usuario</p>
+            <h1 className="text-2xl font-semibold">Editar Perfil</h1>
+            <p className="text-sm text-gray-600">Hola, {user.full_name}</p>
+            <p className="text-sm text-gray-600">Gestiona tu perfil de usuario</p>
           </motion.div>
 
           {/* Formulario de Perfil */}
-          <div className="w-full md:w-2/3 mx-auto bg-card rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow">
+          <div className="w-full md:w-2/3 mx-auto bg-card rounded-xl p-4 shadow-md hover:shadow-md transition-shadow">
             {/* Sección de Avatar */}
             <div className="mb-8">
               <label htmlFor="image" className="block text-sm font-medium text-gray-700">
@@ -375,9 +390,11 @@ const Profile = () => {
                         <SelectValue placeholder="Selecciona un tipo de documento" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="V">Natural (V)</SelectItem>
-                        <SelectItem value="J">Jurídica (J)</SelectItem>
+                        <SelectItem value="V">Venezolano (V)</SelectItem>
+                        <SelectItem value="E">Extranjero (E)</SelectItem>
+                        <SelectItem value="J">Jurídico (J)</SelectItem>
                         <SelectItem value="G">Gubernamental (G)</SelectItem>
+                        <SelectItem value="P">Pasaporte (P)</SelectItem>
                       </SelectContent>
                     </Select>
                     {fieldErrors.document_type && (
@@ -395,7 +412,7 @@ const Profile = () => {
                       type="text"
                       placeholder="CI/RIF"
                       value={formDataState.document_number}
-                      onChange={handleInputChange}
+                      onChange={handleDocumentNumber}
                       required
                       className={`bg-white ${getFieldClasses('document_number')}`}
                     />

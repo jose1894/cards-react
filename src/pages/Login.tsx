@@ -19,14 +19,11 @@ const Login = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    console.log("Login - attempting login with:", email);
-
+    
     try {
       const success = await login(email, password);
-      console.log("Login - login success:", success);
       
       if (success) {
-        console.log("Login - redirecting to: /dashboard");
         navigate('/dashboard', { replace: true });
       } else {
         toast.error({
@@ -57,8 +54,8 @@ const Login = () => {
           className="w-full max-w-md"
         >
           <div className="mb-8 text-center">
-            <h1 className="text-3xl font-bold text-white">Inicia Sesión</h1>
-            <p className="mt-2 text-gray-200">Accede a tu cuenta para gestionar tu tarjeta de consumo</p>
+            <h1 className="text-3xl font-bold">Inicia Sesión</h1>
+            <p className="mt-2 text-gray-600">Accede a tu cuenta para gestionar tu tarjeta de consumo</p>
           </div>
           
           <div className="bg-white rounded-lg shadow-lg p-6">

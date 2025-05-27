@@ -4,7 +4,6 @@ import { toast } from '@/hooks/use-toast';
 export const RequestCard = () => {
   const cardRequest = async (): Promise<{success: boolean, request?: any}> => {
     try {
-      console.log('Solicitando tarjeta...');
       const response = await axiosInstance.post('auth/request-card');
       
       if (response.success) {

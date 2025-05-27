@@ -173,7 +173,8 @@
   width: 100vw;
   overflow: hidden;
   position: fixed;
-  background-color: #6a0000;
+  /* background-color: #6a0000; */
+  background-color: white;
 }
 
 .arc {
@@ -188,7 +189,8 @@
   height: 120vh;
   bottom: -60vh;
   right: -50vh;
-  background: linear-gradient(135deg, #9e0b0f, #6a0000);
+  background: linear-gradient(135deg, #e02626, #b00606);
+  
 }
 
 .arc-2 {
@@ -204,7 +206,7 @@
   height: 80vh;
   bottom: -40vh;
   right: -30vh;
-  background: linear-gradient(135deg, #e02626, #b00606);
+  background: linear-gradient(135deg, #9e0b0f, #6a0000);
 }
 
 .glow {

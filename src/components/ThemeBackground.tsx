@@ -7,7 +7,7 @@ interface ThemeBackgroundProps {
 
 const ThemeBackground: React.FC<ThemeBackgroundProps> = ({ children, className = '' }) => {
   return (
-    <div className={`h-max relative overflow-hidden bg-[#6a0000] ${className}`}>
+    <div className={`h-max relative overflow-hidden bg-white ${className}`}>
       {/* Elementos de fondo circulares */}
       <div className="arc-container">
         <div className="arc arc-1"><div className="glow"></div></div>

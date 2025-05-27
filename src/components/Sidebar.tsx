@@ -16,7 +16,7 @@ const Sidebar = ({ isCollapsed }: SidebarProps) => {
   const logoUrl = `${HOST_URL}/vendor/adminlte/dist/img/DC-logo.jpeg`;
   return (
     <div
-      className={`min-h-screen bg-[#7a0404] text-white transition-all duration-300 flex flex-col ${
+      className={`min-h-screen bg-white transition-all duration-300 flex flex-col ${
         isCollapsed ? 'w-20' : 'w-64'
       }`}
     >
@@ -40,7 +40,7 @@ const Sidebar = ({ isCollapsed }: SidebarProps) => {
           <li>
             <Link
               to="/"
-              className="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-[#b4b4b4] hover:text-[#7a0404] transition-colors duration-300"
+              className="flex items-center gap-3 px-4 py-2 rounded-md text-[#7a0404] hover:bg-[#b4b4b4] hover:text-white transition-colors duration-300"
             >
               <HomeIcon className="h-5 w-5" />
               {!isCollapsed && 'Inicio'}
@@ -49,25 +49,25 @@ const Sidebar = ({ isCollapsed }: SidebarProps) => {
           <li>
             <Link
               to="/profile"
-              className="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-[#b4b4b4] hover:text-[#7a0404] transition-colors duration-300"
+              className="flex items-center gap-3 px-4 py-2 rounded-md text-[#7a0404] hover:bg-[#b4b4b4] hover:text-white transition-colors duration-300"
             >
               <UserIcon className="h-5 w-5" />
               {!isCollapsed && 'Perfil'}
             </Link>
           </li>
-          <li>
+          {/* <li>
             <Link
               to="/card"
-              className="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-[#b4b4b4] hover:text-[#7a0404] transition-colors duration-300"
+              className="flex items-center gap-3 px-4 py-2 rounded-md text-[#7a0404] hover:bg-[#b4b4b4] hover:text-white transition-colors duration-300"
             >
               <CreditCardIcon className="h-5 w-5" />
               {!isCollapsed && 'Tarjeta'}
             </Link>
-          </li>
+          </li> */}
           <li>
             <button
               onClick={() => logout()}
-              className="flex items-center gap-3 px-4 py-2 rounded-md hover:bg-[#b4b4b4] hover:text-[#7a0404] transition-colors duration-300 w-full text-left"
+              className="flex items-center gap-3 px-4 py-2 rounded-md text-[#7a0404] hover:bg-[#b4b4b4] hover:text-white transition-colors duration-300 w-full text-left"
             >
               <LogOutIcon className="h-5 w-5" />
               {!isCollapsed && 'Cerrar sesión'}

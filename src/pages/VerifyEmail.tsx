@@ -46,11 +46,11 @@ const VerifyEmail = () => {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="max-w-md w-full mx-auto px-4 min-h-screen"
+        className="max-w-md w-full mx-auto px-4 pt-16 min-h-screen"
       >
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-white">Verifica tu email</h1>
-          <p className="text-gray-200 mt-2">Para acceder al dashboard, verifica tu dirección de email</p>
+          <h1 className="text-3xl font-bold">Verifica tu email</h1>
+          <p className="text-gray-600 mt-2">Para acceder al dashboard, verifica tu dirección de email</p>
         </div>
         
         <div className="bg-white rounded-lg shadow-lg p-6">

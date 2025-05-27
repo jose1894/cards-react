@@ -290,7 +290,7 @@ const Dashboard = () => {
           pendingDebt={pendingDebt}
         />
 
-          <div className="flex justify-between gap-2 mt-6">
+          <div className="flex justify-between gap-2 mt-8">
             <Button 
               onClick={() => setShowExtensionDialog(true)}
               className="flex-1 gap-2"
@@ -418,11 +418,11 @@ const Dashboard = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
               className="flex flex-col items-center justify-between mt-6">
-                <h1 className="text-2xl text-white font-semibold">Mi Tarjeta de Consumo</h1>
+                <h1 className="text-2xl font-semibold">Mi Tarjeta de Consumo</h1>
                   {user && (
-                  <p className="text-sm text-muted-foreground">Hola, {user.full_name}</p>
+                  <p className="text-sm text-gray-600">Hola, {user.full_name}</p>
                 )}
-                <p className="text-sm text-muted-foreground">Gestiona tu tarjeta de consumo y movimientos</p>
+                <p className="text-sm text-gray-600">Gestiona tu tarjeta de consumo y movimientos</p>
             </motion.div>
             {renderCardContent()}
             
