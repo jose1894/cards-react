@@ -71,8 +71,8 @@ const ResetPassword = () => {
           className="w-full max-w-md"
         >
           <div className="mb-8 text-center">
-            <h1 className="text-3xl font-bold text-white">Restablecer contraseña</h1>
-            <p className="mt-2 text-gray-200">Ingresa tu nueva contraseña</p>
+            <h1 className="text-3xl font-bold">Restablecer contraseña</h1>
+            <p className="mt-2 text-gray-600">Ingresa tu nueva contraseña</p>
           </div>
           
           <div className="bg-white rounded-lg shadow-lg p-6">

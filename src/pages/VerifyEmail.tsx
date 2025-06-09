@@ -12,7 +12,7 @@ const VerifyEmail = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { user, resendVerificationEmail } = useAuth();
+  const { user, resendVerificationEmail, logout } = useAuth();
   const [isResending, setIsResending] = useState(false);
   
   // Obtener el email del estado de la navegación o del usuario autenticado
@@ -36,9 +36,12 @@ const VerifyEmail = () => {
     }
   };
 
-  const handleLogout = () => {
-    // Implementa logout si quieres permitir salir sin verificar
+
+  const loginRedirect = () => {
+    logout()
+    navigate('/login');
   };
+
 
   return (
     <ThemeBackground className="flex flex-col justify-center">
@@ -81,7 +84,7 @@ const VerifyEmail = () => {
               <Button 
                 variant="outline" 
                 className="w-full"
-                onClick={() => navigate('/login')}
+                onClick={loginRedirect}
               >
                 Volver al login
               </Button>
