@@ -62,81 +62,79 @@ const ResetPassword = () => {
   };
 
   return (
-    <ThemeBackground className="flex items-center justify-center">
-      <div className="relative z-10 flex flex-col items-center justify-center min-h-screen px-4">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="w-full max-w-md"
-        >
-          <div className="mb-8 text-center">
-            <h1 className="text-3xl font-bold">Restablecer contraseña</h1>
-            <p className="mt-2 text-gray-600">Ingresa tu nueva contraseña</p>
-          </div>
-          
-          <div className="bg-white rounded-lg shadow-lg p-6">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-                  Correo electrónico
-                </label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="correo@ejemplo.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full"
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-                  Nueva contraseña
-                </label>
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full"
-                  required
-                  minLength={8}
-                />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="passwordConfirmation" className="block text-sm font-medium text-gray-700">
-                  Confirmar nueva contraseña
-                </label>
-                <Input
-                  id="passwordConfirmation"
-                  type="password"
-                  placeholder="••••••••"
-                  value={passwordConfirmation}
-                  onChange={(e) => setPasswordConfirmation(e.target.value)}
-                  className="w-full"
-                  required
-                  minLength={8}
-                />
-              </div>
-              <Button 
-                type="submit" 
-                className="w-full gap-2 bg-red-600 hover:bg-red-700" 
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <span className="animate-spin">●</span>
-                ) : (
-                  <LockIcon className="h-4 w-4" />
-                )}
-                Restablecer contraseña
-              </Button>
-            </form>
-          </div>
-        </motion.div>
-      </div>
+    <ThemeBackground className="flex flex-col justify-center">
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="w-full max-w-md flex flex-col min-h-screen mx-auto justify-center"
+      >
+        <div className="mb-8 text-center">
+          <h1 className="text-3xl font-bold">Restablecer contraseña</h1>
+          <p className="mt-2 text-gray-600">Ingresa tu nueva contraseña</p>
+        </div>
+        
+        <div className="bg-white rounded-lg shadow-lg p-6">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+                Correo electrónico
+              </label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="correo@ejemplo.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+                Nueva contraseña
+              </label>
+              <Input
+                id="password"
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full"
+                required
+                minLength={8}
+              />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="passwordConfirmation" className="block text-sm font-medium text-gray-700">
+                Confirmar nueva contraseña
+              </label>
+              <Input
+                id="passwordConfirmation"
+                type="password"
+                placeholder="••••••••"
+                value={passwordConfirmation}
+                onChange={(e) => setPasswordConfirmation(e.target.value)}
+                className="w-full"
+                required
+                minLength={8}
+              />
+            </div>
+            <Button 
+              type="submit" 
+              className="w-full gap-2 bg-red-600 hover:bg-red-700" 
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <span className="animate-spin">●</span>
+              ) : (
+                <LockIcon className="h-4 w-4" />
+              )}
+              Restablecer contraseña
+            </Button>
+          </form>
+        </div>
+      </motion.div>
     </ThemeBackground>
   );
 };

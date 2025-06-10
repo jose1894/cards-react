@@ -408,7 +408,7 @@ const Dashboard = () => {
     <div className="min-h-screen bg-background flex">
       <Sidebar isCollapsed={isSidebarCollapsed} />
 
-      <ThemeBackground className="flex-1 shadow-lg">
+      <ThemeBackground className="flex flex-col w-full">
         <div className="flex-1 px-6 pb-20">
           <PageHeader />
 

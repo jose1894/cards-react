@@ -133,7 +133,7 @@ import { Input } from '@/components/ui/input';
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="max-w-md w-full mx-auto px-4 min-h-screen"
+          className="flex flex-col justify-center max-w-md w-full mx-auto px-4 min-h-screen"
         >
           <div className="bg-white rounded-lg shadow-lg p-6">
             {status === 'loading' && (

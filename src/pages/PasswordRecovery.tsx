@@ -42,13 +42,12 @@ const PasswordRecovery = () => {
   };
 
   return (
-    <ThemeBackground className="flex items-center justify-center">
-      <div className="relative z-10 flex flex-col items-center justify-center min-h-screen px-4">
+    <ThemeBackground className="flex flex-col justify-center">
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="w-full max-w-md"
+          className="w-full max-w-md flex flex-col min-h-screen mx-auto justify-center" 
         >
           <div className="mb-8 text-center">
             <h1 className="text-3xl font-bold">
@@ -121,7 +120,6 @@ const PasswordRecovery = () => {
             </div>
           </div>
         </motion.div>
-      </div>
     </ThemeBackground>
   );
 };

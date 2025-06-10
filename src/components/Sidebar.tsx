@@ -1,7 +1,7 @@
 // Sidebar.tsx
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LogOutIcon, UserIcon, CreditCardIcon, HomeIcon } from 'lucide-react';
+import { LogOutIcon, UserIcon, CreditCardIcon, HomeIcon, LayoutDashboardIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { HOST_URL } from '@/config/config'; // Importar la URL base de la API
 
@@ -44,6 +44,15 @@ const Sidebar = ({ isCollapsed }: SidebarProps) => {
             >
               <HomeIcon className="h-5 w-5" />
               {!isCollapsed && 'Inicio'}
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/dashboard"
+              className="flex items-center gap-3 px-4 py-2 rounded-md text-[#7a0404] hover:bg-[#b4b4b4] hover:text-white transition-colors duration-300"
+            >
+              <LayoutDashboardIcon className="h-5 w-5" />
+              {!isCollapsed && 'Dashboard'}
             </Link>
           </li>
           <li>

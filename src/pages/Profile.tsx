@@ -192,9 +192,9 @@ const Profile = () => {
       {/* Sidebar */}
       <Sidebar isCollapsed={isSidebarCollapsed} />
 
-      <ThemeBackground className='flex-1 shadow-lg'>
+      <ThemeBackground className='flex flex-col w-full justify-center'>
         {/* Main content */}
-        <div className="flex-1 px-6 pb-20">
+        {/* <div className="flex flex-col w-full px-6 pb-20"> */}
           {/* Header */}
           <PageHeader />
           <motion.div
@@ -644,7 +644,7 @@ const Profile = () => {
               </Button>
             </form>
           </div>
-        </div>
+        {/* </div> */}
       </ThemeBackground>
     </div>
   );

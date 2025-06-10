@@ -43,17 +43,16 @@ const Login = () => {
   };
 
   return (
-    <ThemeBackground className="flex items-center justify-center">
+    <ThemeBackground className="flex flex-col justify-center">
 
       {/* Contenido principal */}
-      <div className="relative z-10 flex flex-col items-center justify-center min-h-screen px-4">
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="w-full max-w-md"
+          className="w-full max-w-md px-4 flex flex-col justify-center min-h-screen mx-auto" 
         >
-          <div className="mb-8 text-center">
+          <div className="text-center">
             <h1 className="text-3xl font-bold">Inicia Sesión</h1>
             <p className="mt-2 text-gray-600">Accede a tu cuenta para gestionar tu tarjeta de consumo</p>
           </div>
@@ -114,7 +113,6 @@ const Login = () => {
             </div>
           </div>
         </motion.div>
-      </div>
     </ThemeBackground>
   );
 };

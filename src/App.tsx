@@ -2,8 +2,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { AuthProvider } from "./contexts/AuthContext";
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
@@ -16,11 +16,26 @@ import { SidebarProvider } from "./contexts/SidebarContext";
 import EmailVerified from "./pages/EmailVerified";
 import PasswordRecovery from "./pages/PasswordRecovery";
 import ResetPassword from "./pages/ResetPassword";
+import HomePage from "./pages/HomePage"; // Nueva página de inicio
 
 const queryClient = new QueryClient();
 
 // Exportar users a window para acceso simulado
 (window as any).users = users;
+
+// Componente para manejar la lógica de la ruta raíz
+const RootRouteElement = () => {
+  const { isAuthenticated, isLoading } = useAuth(); // Asume que useAuth provee isLoading
+
+  if (isLoading) {
+    // Puedes mostrar un spinner de carga global o un componente esqueleto aquí
+    return <div className="flex justify-center items-center min-h-screen">Cargando...</div>;
+  }
+
+  // Siempre muestra HomePage para la ruta raíz.
+  // El Navbar dentro de HomePage se adaptará si el usuario está logueado.
+  return <HomePage />;
+};
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -28,17 +43,18 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
+        {/* AuthProvider debe envolver las rutas que usan useAuth */}
         <AuthProvider>
           <SidebarProvider>
             <Routes>
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              <Route path="/" element={<RootRouteElement />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/recovery" element={<PasswordRecovery />} />
               <Route path="/verify-email" element={<VerifyEmail />} />
               <Route path="/email-verified" element={<EmailVerified />} />
               <Route path="/reset-password" element={<ResetPassword />} />
-              
+
               {/* Rutas protegidas */}
               <Route element={<ProtectedRoute requiresVerification={true} />}>
                 <Route path="/dashboard" element={<Dashboard />} />

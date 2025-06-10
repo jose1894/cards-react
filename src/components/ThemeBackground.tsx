@@ -1,13 +1,15 @@
 import React, { ReactNode } from 'react';
+import Footer from './Footer';
 
 interface ThemeBackgroundProps {
   children: ReactNode;
   className?: string;
+  showFooter?: boolean;
 }
 
-const ThemeBackground: React.FC<ThemeBackgroundProps> = ({ children, className = '' }) => {
+const ThemeBackground: React.FC<ThemeBackgroundProps> = ({ children, className = '', showFooter = true }) => {
   return (
-    <div className={`h-max relative overflow-hidden bg-white ${className}`}>
+    <div className={`flex h-max relative bg-white ${className}`}>
       {/* Elementos de fondo circulares */}
       <div className="arc-container">
         <div className="arc arc-1"><div className="glow"></div></div>
@@ -19,6 +21,8 @@ const ThemeBackground: React.FC<ThemeBackgroundProps> = ({ children, className =
       <div className="relative z-10">
         {children}
       </div>
+
+      {showFooter && (<Footer />)}
     </div>
   );
 };
