@@ -29,6 +29,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { PaymentService } from '@/services/Payment';
 import { useToast } from '@/hooks/use-toast';
+import { useMediaQuery } from '@/hooks/use-media-query';
 
 interface Transaction {
   id: string;
@@ -69,11 +70,12 @@ const Dashboard = () => {
   const { user, logout } = useAuth();
   const { getCards } = UserService();
   const { getRequests, cardRequest } = RequestCard();
-  const { payConsumption, createPaymentOrder  } = PaymentService();
-  const { isSidebarCollapsed, toggleSidebar } = useSidebar();
+  const { payConsumption, createPaymentOrder } = PaymentService();
+  const { isSidebarCollapsed, toggleSidebar, isMobileSidebarOpen, toggleMobileSidebar } = useSidebar();
   const [isRequesting, setIsRequesting] = useState(false);
-  const navigate = useNavigate(); 
-  const {toast} = useToast();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const isMobile = useMediaQuery('(max-width: 768px)');
 
   useEffect(() => {
     if (activeCard) {
@@ -93,7 +95,7 @@ const Dashboard = () => {
           return;
         }
       }
-  
+
       setIsLoading(true);
       
       try {
@@ -110,16 +112,14 @@ const Dashboard = () => {
           setAvailableBalance(firstCard.balance);
           setPendingDebt(firstCard.debt);          
           setActiveCard(firstCard);
-          // Mapear transacciones al formato del frontend
           const formattedTransactions = firstCard.transactions.map((t: any) => ({
             id: t.id,
-            // date: new Date(t.transaction_date).toLocaleDateString('es-ES'),
             transaction_date: t.transaction_date,
             description: t.description,
             amount: parseFloat(t.amount),
             type: t.type,
-            category: t.type == 'expense' ? 'Consumo' : 'Abono', // Puedes ajustar según tu lógica
-            balanceAfter: firstCard.available_credit, // Actualizado
+            category: t.type == 'expense' ? 'Consumo' : 'Abono',
+            balanceAfter: firstCard.available_credit,
             status: t.status
           }));
           
@@ -131,7 +131,7 @@ const Dashboard = () => {
         setIsLoading(false);
       }
     };
-  
+
     fetchData();
   }, [user, navigate]);
 
@@ -160,9 +160,8 @@ const Dashboard = () => {
       );
 
       if (success && transaction && updatedCard) {
-        // 1. Crear nueva transacción (con validación)
         const newTransaction = {
-          id: transaction.id, // ID de respaldo
+          id: transaction.id,
           transaction_date: transaction.transaction_date,
           description: description || `Pago de deuda ${reference}`,
           amount: parseFloat(transaction.amount) || amount,
@@ -171,19 +170,15 @@ const Dashboard = () => {
           balanceAfter: updatedCard.balance,
           status: 'pending'
         };
-        // 2. Crear nuevo array de forma completamente inmutable
+
         const currentTransactions = Array.isArray(transactions) ? transactions : [];
         const updatedTransactions = [newTransaction, ...currentTransactions];
 
-        // 3. Actualización en secuencia correcta
         setActiveCard(updatedCard);
         setPendingDebt(updatedCard.debt);
         setAvailableBalance(updatedCard.balance);
-        
-        // 4. Actualizar transactions con nuevo array
         setTransactions(updatedTransactions);
         
-        // 5. Forzar actualización de creditCards
         setCreditCards(prev => {
           if (!prev) return [updatedCard];
           return prev.map(card => 
@@ -223,7 +218,6 @@ const Dashboard = () => {
     
     const { success, transaction, updatedCard, message } = await payConsumption(amount, payConsumptionDescription);
     if (success) {
-        // Crear nueva transacción con el formato correcto
         setAvailableBalance(updatedCard.balance);
         const newTransaction = {
             id: transaction.id,
@@ -232,13 +226,12 @@ const Dashboard = () => {
             amount: parseFloat(transaction.amount),
             type: transaction.type,
             category: 'Consumo',
-            balanceAfter: updatedCard.balance, // Usar el nuevo balance
+            balanceAfter: updatedCard.balance,
             status: transaction.status
         };
 
-        // Actualizar estados
         setActiveCard(updatedCard);
-        setTransactions([newTransaction, ...transactions]); // Mantener transacciones existentes
+        setTransactions([newTransaction, ...transactions]);
         
         setCreditCards(creditCards?.map(card => 
             card.id === activeCard.id ? updatedCard : card
@@ -260,7 +253,6 @@ const Dashboard = () => {
       });
     }
 
-
     setIsProcessingPayment(false);
   };
 
@@ -274,30 +266,27 @@ const Dashboard = () => {
       );
     }
 
-
-
-                
     if (activeCard) {
       return (
         <>
-        <CreditCard 
-          cardNumber={activeCard.card_number}
-          cardHolder={user.full_name}
-          expiryDate={activeCard.expiry_date}
-          balance={activeCard.balance}
-          creditLimit={activeCard.credit_limit}
-          availableCredit={availableBalance}
-          pendingDebt={pendingDebt}
-        />
+          <CreditCard 
+            cardNumber={activeCard.card_number}
+            cardHolder={user.full_name}
+            expiryDate={activeCard.expiry_date}
+            balance={activeCard.balance}
+            creditLimit={activeCard.credit_limit}
+            availableCredit={availableBalance}
+            pendingDebt={pendingDebt}
+          />
 
-          <div className="flex justify-between gap-2 mt-8">
+          <div className="flex flex-col sm:flex-row justify-between gap-2 mt-8 px-2">
             <Button 
               onClick={() => setShowExtensionDialog(true)}
               className="flex-1 gap-2"
               variant="outline"
             >
               <PlusCircleIcon className="h-4 w-4" />
-              Solicitar Extensión
+              <span className="hidden sm:inline">Solicitar Extensión</span>
             </Button>
             <Button 
               onClick={() => setShowPayConsumptionDialog(true)}
@@ -306,7 +295,7 @@ const Dashboard = () => {
               disabled={availableBalance <= 0}
             >
               <BanknoteIcon className="h-4 w-4" />
-              Pagar Consumo
+              <span className="hidden sm:inline">Pagar Consumo</span>
             </Button>
             <Button 
               onClick={() => setShowPayDebtDialog(true)}
@@ -315,7 +304,7 @@ const Dashboard = () => {
               disabled={pendingDebt <= 0}
             >
               <BanknoteIcon className="h-4 w-4" />
-              Pagar Deuda
+              <span className="hidden sm:inline">Pagar Deuda</span>
             </Button>
           </div>
         </>
@@ -406,24 +395,47 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-background flex">
-      <Sidebar isCollapsed={isSidebarCollapsed} />
+      {/* Sidebar para desktop */}
+      {!isMobile && (
+        <Sidebar 
+          isCollapsed={isSidebarCollapsed} 
+          isMobile={false} 
+        />
+      )}
+
+      {/* Sidebar para mobile (offcanvas) */}
+      {isMobile && isMobileSidebarOpen && (
+        <>
+          <Sidebar 
+            isCollapsed={false} 
+            isMobile={true} 
+            onClose={toggleMobileSidebar} 
+          />
+          <div 
+            className="fixed inset-0 bg-black/50 z-40"
+            onClick={toggleMobileSidebar}
+          />
+        </>
+      )}
 
       <ThemeBackground className="flex flex-col w-full">
-        <div className="flex-1 px-6 pb-20">
+        <div className="flex flex-col min-h-[93vh]">
           <PageHeader />
 
-          <div className="w-full mx-auto">
+          <div className="w-full mx-auto max-h-[86vh] overflow-y-auto">
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
-              className="flex flex-col items-center justify-between mt-6">
-                <h1 className="text-2xl font-semibold">Mi Tarjeta de Consumo</h1>
-                  {user && (
-                  <p className="text-sm text-gray-600">Hola, {user.full_name}</p>
-                )}
-                <p className="text-sm text-gray-600">Gestiona tu tarjeta de consumo y movimientos</p>
+              className="flex flex-col items-center justify-between mt-2"
+            >
+              <h1 className="text-2xl font-semibold">Mi Tarjeta de Consumo</h1>
+              {user && (
+                <p className="text-sm text-gray-600">Hola, {user.full_name}</p>
+              )}
+              <p className="text-sm text-gray-600">Gestiona tu tarjeta de consumo y movimientos</p>
             </motion.div>
+
             {renderCardContent()}
             
             {!isLoading && (
@@ -431,16 +443,16 @@ const Dashboard = () => {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.3, duration: 0.6 }}
-                className="mt-8"
+                className="mt-2 px-2"
               >
-                <Tabs defaultValue="transactions" className="w-full">
+                <Tabs defaultValue="transactions" className="w-full min-h-full overflow-y-auto">
                   <TabsList className="grid grid-cols-3 w-full">
                     <TabsTrigger value="transactions">Movimientos</TabsTrigger>
-                    <TabsTrigger value="statistics">Estadísticas</TabsTrigger>
-                    <TabsTrigger value="calendar">Calendario</TabsTrigger>
+                    {/* <TabsTrigger value="statistics">Estadísticas</TabsTrigger> */}
+                    {/* <TabsTrigger value="calendar">Calendario</TabsTrigger> */}
                   </TabsList>
                   <TabsContent value="transactions" className="mt-4">
-                    <div className="flex justify-between items-center mb-6">
+                    <div className="flex justify-between items-center mb-3">
                       <div className="flex space-x-4">
                         <div className="flex items-center text-sm text-green-600 space-x-1">
                           <ArrowDownIcon className="h-4 w-4" />
@@ -459,7 +471,7 @@ const Dashboard = () => {
                       key={transactions.length}
                     />
                   </TabsContent>
-                  <TabsContent value="statistics" className="flex items-center justify-center h-64 text-muted-foreground">
+                  {/* <TabsContent value="statistics" className="flex items-center justify-center h-64 text-muted-foreground">
                     <div className="text-center">
                       <BarChart3Icon className="h-12 w-12 mx-auto mb-2 text-muted-foreground/50" />
                       <p>Estadísticas no disponibles en esta versión</p>
@@ -470,7 +482,7 @@ const Dashboard = () => {
                       <CalendarIcon className="h-12 w-12 mx-auto mb-2 text-muted-foreground/50" />
                       <p>Calendario no disponible en esta versión</p>
                     </div>
-                  </TabsContent>
+                  </TabsContent> */}
                 </Tabs>
               </motion.div>
             )}
@@ -493,7 +505,6 @@ const Dashboard = () => {
             onPayDebt={handlePayDebt}
           />
           
-        {/* Diálogo de Pagar Consumo */}
           <Dialog open={showPayConsumptionDialog} onOpenChange={setShowPayConsumptionDialog}>
             <DialogContent className="sm:max-w-[425px]">
               <DialogHeader>

@@ -1,35 +1,43 @@
-// SidebarContext.tsx
-import React, { createContext, useState, useContext } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 
-// Definir el tipo del contexto
 interface SidebarContextType {
   isSidebarCollapsed: boolean;
   toggleSidebar: () => void;
+  isMobileSidebarOpen: boolean;
+  toggleMobileSidebar: () => void;
 }
 
-// Crear el contexto
-const SidebarContext = createContext<SidebarContextType | undefined>(undefined);
+const SidebarContext = createContext<SidebarContextType>({
+  isSidebarCollapsed: false,
+  toggleSidebar: () => {},
+  isMobileSidebarOpen: false,
+  toggleMobileSidebar: () => {},
+});
 
-// Proveedor del contexto
 export const SidebarProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(true);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const toggleSidebar = () => {
-    setIsSidebarCollapsed((prev) => !prev);
+    setIsSidebarCollapsed(!isSidebarCollapsed);
+  };
+
+  const toggleMobileSidebar = () => {
+    setIsMobileSidebarOpen(!isMobileSidebarOpen);
   };
 
   return (
-    <SidebarContext.Provider value={{ isSidebarCollapsed, toggleSidebar }}>
+    <SidebarContext.Provider 
+      value={{ 
+        isSidebarCollapsed, 
+        toggleSidebar, 
+        isMobileSidebarOpen, 
+        toggleMobileSidebar 
+      }}
+    >
       {children}
     </SidebarContext.Provider>
   );
 };
 
-// Hook personalizado para acceder al contexto
-export const useSidebar = () => {
-  const context = useContext(SidebarContext);
-  if (!context) {
-    throw new Error('useSidebar debe usarse dentro de un SidebarProvider');
-  }
-  return context;
-};
+export const useSidebar = () => useContext(SidebarContext);

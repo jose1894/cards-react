@@ -108,7 +108,7 @@ const TransactionHistory: React.FC<TransactionHistoryProps> = ({
         </div>
       </div>
 
-      <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1 custom-scrollbar">
+      <div className="space-y-3 max-h-full overflow-y-auto pr-1">
         {filteredTransactions.length > 0 ? (
           filteredTransactions.map((transaction, index) => (
             <TransactionItem 

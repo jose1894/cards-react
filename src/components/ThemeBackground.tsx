@@ -9,7 +9,7 @@ interface ThemeBackgroundProps {
 
 const ThemeBackground: React.FC<ThemeBackgroundProps> = ({ children, className = '', showFooter = true }) => {
   return (
-    <div className={`flex h-max relative bg-white ${className}`}>
+    <div className={`flex min-h-full relative bg-white ${className}`}>
       {/* Elementos de fondo circulares */}
       <div className="arc-container">
         <div className="arc arc-1"><div className="glow"></div></div>

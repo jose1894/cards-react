@@ -23,13 +23,15 @@ import { useSidebar } from '@/contexts/SidebarContext';
 import { toast } from '@/hooks/use-toast';
 import ThemeBackground from '@/components/ThemeBackground';
 import { useNavigate } from 'react-router-dom';
+import { useMediaQuery } from '@/hooks/use-media-query';
 
 const Profile = () => {
   const { user, logout, updateUser } = useAuth();
   const { update } = UserService(); // Usamos el custom hook
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
-  const { isSidebarCollapsed, toggleSidebar } = useSidebar(); 
+  const { isSidebarCollapsed, toggleSidebar, isMobileSidebarOpen, toggleMobileSidebar } = useSidebar();
+  const isMobile = useMediaQuery('(max-width: 768px)');
 
   if (!user) {
     return <div>Cargando perfil...</div>;
@@ -189,26 +191,46 @@ const Profile = () => {
 
   return (
     <div className="min-h-screen bg-background flex">
-      {/* Sidebar */}
-      <Sidebar isCollapsed={isSidebarCollapsed} />
+      {/* Sidebar para desktop */}
+      {!isMobile && (
+        <Sidebar 
+          isCollapsed={isSidebarCollapsed} 
+          isMobile={false} 
+        />
+      )}
+
+      {/* Sidebar para mobile (offcanvas) */}
+      {isMobile && isMobileSidebarOpen && (
+        <>
+          <Sidebar 
+            isCollapsed={false} 
+            isMobile={true} 
+            onClose={toggleMobileSidebar} 
+          />
+          <div 
+            className="fixed inset-0 bg-black/50 z-40"
+            onClick={toggleMobileSidebar}
+          />
+        </>
+      )}
 
       <ThemeBackground className='flex flex-col w-full justify-center'>
-        {/* Main content */}
-        {/* <div className="flex flex-col w-full px-6 pb-20"> */}
-          {/* Header */}
+        <div className="flex flex-col max-h-[93vh]">
           <PageHeader />
-          <motion.div
-            initial={{ opacity: 0, x: -100 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -100 }}
-            transition={{ duration: 0.3 }}
-            className='flex flex-col items-center justify-between my-6'
-            >
 
-            <h1 className="text-2xl font-semibold">Editar Perfil</h1>
-            <p className="text-sm text-gray-600">Hola, {user.full_name}</p>
-            <p className="text-sm text-gray-600">Gestiona tu perfil de usuario</p>
-          </motion.div>
+          <div className='w-full mx-auto max-h-[86vh] overflow-y-auto'>
+            <motion.div
+              initial={{ opacity: 0, x: -100 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -100 }}
+              transition={{ duration: 0.3 }}
+              className='flex flex-col items-center justify-between my-6'
+              >
+
+              <h1 className="text-2xl font-semibold">Editar Perfil</h1>
+              <p className="text-sm text-gray-600">Hola, {user.full_name}</p>
+              <p className="text-sm text-gray-600">Gestiona tu perfil de usuario</p>
+            </motion.div>
 
           {/* Formulario de Perfil */}
           <div className="w-full md:w-2/3 mx-auto bg-card rounded-xl p-4 shadow-md hover:shadow-md transition-shadow">
@@ -643,8 +665,9 @@ const Profile = () => {
                 Guardar Cambios
               </Button>
             </form>
+            </div>
           </div>
-        {/* </div> */}
+        </div>
       </ThemeBackground>
     </div>
   );

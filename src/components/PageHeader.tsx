@@ -1,4 +1,3 @@
-// PageHeader.tsx
 import React from 'react';
 import { motion } from 'framer-motion';
 import { MenuIcon, InfoIcon, LogOutIcon } from 'lucide-react';
@@ -6,54 +5,52 @@ import { Button } from '@/components/ui/button';
 import UserAvatar from '@/components/UserAvatar';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSidebar } from '@/contexts/SidebarContext';
-
+import { useMediaQuery } from '@/hooks/use-media-query';
 
 interface PageHeaderProps {
-  children: React.ReactNode; // Slot para contenido personalizado
+  children?: React.ReactNode;
 }
 
 const PageHeader: React.FC<PageHeaderProps> = ({ children }) => {
-  const { user, logout } = useAuth();
-  const { isSidebarCollapsed, toggleSidebar } = useSidebar();
+  const { logout } = useAuth();
+  const { toggleSidebar, toggleMobileSidebar } = useSidebar();
+  const isMobile = useMediaQuery('(max-width: 768px)');
 
   return (
     <motion.header
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6 }}
-      className="py-8 px-6 relative"
+      className="py-4 px-4 md:py-2 md:px-6 sticky top-0 bg-background z-40 border-b"
     >
-      <div className="flex items-center justify-between mb-1">
-        {/* Botón de Menú (Hamburger) */}
+      <div className="flex items-center justify-between">
         <button
-          onClick={toggleSidebar} // Alterna el estado del sidebar
-          className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center"
+          onClick={isMobile ? toggleMobileSidebar : toggleSidebar}
+          className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center"
           aria-label="Abrir/Cerrar menú"
         >
-          <MenuIcon className="h-4 w-4 text-foreground" />
+          <MenuIcon className="h-5 w-5 text-foreground" />
         </button>
 
-        {/* Contenido personalizado */}
         <div className="flex flex-col items-center justify-center">
           {children}
         </div>
 
-        {/* Botones adicionales */}
         <div className="flex items-center gap-2">
           <button
-            className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center"
+            className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center"
             aria-label="Información"
           >
-            <InfoIcon className="h-4 w-4 text-foreground" />
+            <InfoIcon className="h-5 w-5 text-foreground" />
           </button>
           <Button
             variant="ghost"
             size="icon"
             onClick={logout}
-            className="w-8 h-8 rounded-full"
+            className="w-10 h-10 rounded-full"
             aria-label="Cerrar sesión"
           >
-            <LogOutIcon className="h-4 w-4 text-foreground" />
+            <LogOutIcon className="h-5 w-5 text-foreground" />
           </Button>
           <UserAvatar />
         </div>

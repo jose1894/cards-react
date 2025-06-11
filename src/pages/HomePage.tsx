@@ -89,7 +89,11 @@ const HomePage = () => {
                       />
                       <div className="p-4 flex flex-col flex-grow">
                         <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">{product.name}</h4>
-                        <p className="text-sm text-gray-600 dark:text-gray-400 flex-grow">{product.description}</p>
+                        <h5 className="text-sm text-red-600 font-bold flex-grow mb-2">{product.price} USD$</h5>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 flex-grow mb-2">{product.description}</p>
+                      </div>
+                      <div className='bg-gray-200 border-t-gray-800 py-5'>
+                        <button className="bg-red-600 text-white p-2 rounded">Comprar</button>
                       </div>
                     </motion.div>
                   ))}
