@@ -284,6 +284,7 @@ const Dashboard = () => {
               onClick={() => setShowExtensionDialog(true)}
               className="flex-1 gap-2"
               variant="outline"
+              disabled
             >
               <PlusCircleIcon className="h-4 w-4" />
               <span className="hidden sm:inline">Solicitar Extensión</span>
@@ -292,7 +293,8 @@ const Dashboard = () => {
               onClick={() => setShowPayConsumptionDialog(true)}
               className="flex-1 gap-2 bg-green-600 text-white hover:bg-green-500"
               variant="outline"
-              disabled={availableBalance <= 0}
+              // disabled={availableBalance <= 0}
+              disabled={true}
             >
               <BanknoteIcon className="h-4 w-4" />
               <span className="hidden sm:inline">Pagar Consumo</span>

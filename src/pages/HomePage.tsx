@@ -4,6 +4,9 @@ import ThemeBackground from '@/components/ThemeBackground';
 import { motion } from 'framer-motion';
 import Navbar from '@/components/Navbar'; // Importar el nuevo Navbar
 import { HOST_URL } from '@/config/config';
+import { useAuth } from '@/contexts/AuthContext';
+import { PaymentService } from '@/services/Payment';
+import { useToast } from '@/hooks/use-toast';
 
 interface Product {
   id: number;
@@ -19,9 +22,14 @@ interface Category {
 }
 
 const HomePage = () => {
+  const [buyingProductId, setBuyingProductId] = useState<number | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const { payConsumption } = PaymentService();
+   const { activeCard } = useCard();
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -42,6 +50,59 @@ const HomePage = () => {
 
     fetchCategories();
   }, []);
+
+  const handleBuyProduct = async (product: Product) => {
+    setBuyingProductId(product.id);
+    try {
+      if (!user) {
+        toast.error({
+          title: 'Error',
+          description: 'Debes iniciar sesión para realizar compras'
+        });
+        return;
+      }
+
+      const currentBalance = 100;
+
+      // Validar balance suficiente
+      if (product.price > currentBalance) {
+        toast.error({
+          title: 'Saldo insuficiente',
+          description: `No tienes suficiente saldo para comprar ${product.name}. Saldo disponible: $${currentBalance}`
+        });
+        return;
+      }
+
+      // Crear una descripción que incluya el producto
+      const description = `Compra: ${product.name} - ${product.description}`;
+      
+      // Aquí podrías usar el precio del producto si lo tienes disponible
+      // En este ejemplo uso 1.00 como monto de ejemplo
+      const amount = product.price; // O product.price si está disponible
+      
+      const { success, message } = await payConsumption(amount, description);
+      
+      if (success) {
+        toast.success({
+          title: 'Compra exitosa',
+          description: `Has comprado ${product.name} correctamente`
+        });
+      } else {
+        toast.error({
+          title: 'Error en la compra',
+          description: message || 'No se pudo procesar la compra'
+        });
+      }
+    } catch (error) {
+      toast.error({
+        title: 'Error',
+        description: 'Ocurrió un error al procesar tu compra'
+      });
+      console.error("Error al comprar producto:", error);
+    } finally {
+      setBuyingProductId(null);
+    }
+  };
 
   return (
     <>
@@ -92,8 +153,22 @@ const HomePage = () => {
                         <h5 className="text-sm text-red-600 font-bold flex-grow mb-2">{product.price} USD$</h5>
                         <p className="text-sm text-gray-600 dark:text-gray-400 flex-grow mb-2">{product.description}</p>
                       </div>
-                      <div className='bg-gray-200 border-t-gray-800 py-5'>
-                        <button className="bg-red-600 text-white p-2 rounded">Comprar</button>
+                      <div className='bg-gray-200 border-t-gray-800 p-4'>
+                        <button 
+                          onClick={() => handleBuyProduct(product)}
+                          className="bg-red-600 hover:bg-red-800 text-white font-bold py-2 px-4 border border-2 border-white rounded-lg transition-colors duration-300">
+                          {buyingProductId === product.id ? (
+                            <>
+                              <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                              </svg>
+                              Procesando...
+                            </>
+                          ) : (
+                            'Comprar'
+                          )}
+                        </button>
                       </div>
                     </motion.div>
                   ))}
