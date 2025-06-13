@@ -66,7 +66,7 @@ export const CardProvider = ({ children }: { children: React.ReactNode }) => {
         if (firstActiveCard){
           activeCard = {
             ...firstActiveCard,
-            status: mapStatus(firstActiveCard.is_active),
+            status: mapStatus(parseInt(firstActiveCard.is_active)),
           }
         }
         setActiveCard(activeCard);
