@@ -45,7 +45,7 @@ export const UserService = () => {
     return { success: false, message: 'Error desconocido' };
   };
 
-  const getCards = async () => {
+  const getCards = async (): Promise<any[]> => {
     try {
       const response = await axiosInstance.get('/auth/user-cards');
       return response?.data?.cards || [];
@@ -54,6 +54,7 @@ export const UserService = () => {
       throw error; // Dejamos que el componente maneje este error
     }
   };
+
 
   return { update, getCards };
 };

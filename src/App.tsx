@@ -17,6 +17,7 @@ import EmailVerified from "./pages/EmailVerified";
 import PasswordRecovery from "./pages/PasswordRecovery";
 import ResetPassword from "./pages/ResetPassword";
 import HomePage from "./pages/HomePage"; // Nueva página de inicio
+import { CardProvider } from "./contexts/CardContext";
 
 const queryClient = new QueryClient();
 
@@ -45,6 +46,7 @@ const App = () => (
       <BrowserRouter>
         {/* AuthProvider debe envolver las rutas que usan useAuth */}
         <AuthProvider>
+          <CardProvider>
           <SidebarProvider>
             <Routes>
               <Route path="/" element={<RootRouteElement />} />
@@ -64,6 +66,7 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Routes>
           </SidebarProvider>
+          </CardProvider>
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

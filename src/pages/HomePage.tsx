@@ -7,10 +7,13 @@ import { HOST_URL } from '@/config/config';
 import { useAuth } from '@/contexts/AuthContext';
 import { PaymentService } from '@/services/Payment';
 import { useToast } from '@/hooks/use-toast';
+import { useCard } from '@/contexts/CardContext';
+import { cn } from '@/lib/utils';
 
 interface Product {
   id: number;
   name: string;
+  price: number;
   description: string;
   image_url: string;
 }
@@ -29,7 +32,7 @@ const HomePage = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const { payConsumption } = PaymentService();
-   const { activeCard } = useCard();
+   const { activeCard, refreshCards } = useCard();
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -52,6 +55,22 @@ const HomePage = () => {
   }, []);
 
   const handleBuyProduct = async (product: Product) => {
+    if (!activeCard || activeCard.status !== 'active') {
+      toast.error({
+        title: 'Tarjeta no disponible',
+        description: 'No tienes una tarjeta activa para realizar compras'
+      });
+      return;
+    }
+    // Validar balance suficiente
+    if (product.price > activeCard.balance) {
+      toast.error({
+        title: 'Saldo insuficiente',
+        description: `No tienes suficiente saldo para comprar ${product.name}. Saldo disponible: $${currentBalance}`
+      });
+      return;
+    }
+
     setBuyingProductId(product.id);
     try {
       if (!user) {
@@ -62,16 +81,7 @@ const HomePage = () => {
         return;
       }
 
-      const currentBalance = 100;
 
-      // Validar balance suficiente
-      if (product.price > currentBalance) {
-        toast.error({
-          title: 'Saldo insuficiente',
-          description: `No tienes suficiente saldo para comprar ${product.name}. Saldo disponible: $${currentBalance}`
-        });
-        return;
-      }
 
       // Crear una descripción que incluya el producto
       const description = `Compra: ${product.name} - ${product.description}`;
@@ -81,8 +91,10 @@ const HomePage = () => {
       const amount = product.price; // O product.price si está disponible
       
       const { success, message } = await payConsumption(amount, description);
-      
+      await refreshCards();
+    
       if (success) {
+
         toast.success({
           title: 'Compra exitosa',
           description: `Has comprado ${product.name} correctamente`
@@ -156,18 +168,27 @@ const HomePage = () => {
                       <div className='bg-gray-200 border-t-gray-800 p-4'>
                         <button 
                           onClick={() => handleBuyProduct(product)}
-                          className="bg-red-600 hover:bg-red-800 text-white font-bold py-2 px-4 border border-2 border-white rounded-lg transition-colors duration-300">
-                          {buyingProductId === product.id ? (
-                            <>
-                              <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                              </svg>
-                              Procesando...
-                            </>
-                          ) : (
-                            'Comprar'
+                          className={cn(
+                            "bg-red-600 hover:bg-red-800 text-white font-bold py-2 px-4 border border-2 border-white rounded-lg transition-colors duration-300",
+                            (!activeCard || activeCard.status !== 'active' || product.price > activeCard.balance) && 
+                            "opacity-50 cursor-not-allowed"
                           )}
+                          disabled={!activeCard || activeCard.status !== 'active' || product.price > activeCard.balance}
+                        >
+                            {!activeCard || activeCard.status !== 'active' 
+                            ? 'Tarjeta inactiva' 
+                            : product.price > activeCard.balance 
+                                ? 'Saldo insuficiente'
+                                : buyingProductId === product.id 
+                                    ?  
+                                    (<>
+                                        <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                        </svg>
+                                        Procesando...
+                                      </>)
+                                    : 'Comprar'}
                         </button>
                       </div>
                     </motion.div>

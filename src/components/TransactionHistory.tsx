@@ -84,6 +84,7 @@ const StatusBadge = ({ status }: { status: Transaction['status'] }) => {
     const transactionsWithBalance = calculateHistoricalBalances();
     
     const filteredTransactions = transactionsWithBalance.filter(transaction => 
+      transaction.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
       transaction.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
       transaction.category.toLowerCase().includes(searchTerm.toLowerCase())
     );
