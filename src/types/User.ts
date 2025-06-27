@@ -20,4 +20,5 @@ export interface User {
   company_address?: string | null,
   company_number1?: string | null,
   company_number2?: string | null,
+  force_password_reset?: boolean
 }

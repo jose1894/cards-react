@@ -45,10 +45,10 @@ const Navbar = () => {
           ) : (
             <>
               <Button asChild variant="ghost" className="text-red-600 hover:text-red-700">
-                <Link to="/login">Iniciar Sesión</Link>
+                <Link to="/about-us">Únete</Link>
               </Button>
               <Button asChild className="bg-red-600 hover:bg-red-700">
-                <Link to="/register">Registrarse</Link>
+                <Link to="/login">Iniciar Sesión</Link>
               </Button>
             </>
           )}

@@ -111,12 +111,6 @@ const Login = () => {
                 Regístrate
               </Link>
             </div>
-            <div className="mt-6 text-center text-sm text-gray-600">
-              <Link to="/recovery" className="w-full gap-2 bg-red-600 hover:bg-red-700 text-white rounded-md p-2">
-                Generar contraseña
-              </Link>
-            </div>
-
           </div>
         </motion.div>
     </ThemeBackground>

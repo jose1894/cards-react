@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { LogOutIcon, UserIcon, HomeIcon, LayoutDashboardIcon } from 'lucide-react';
+import { LogOutIcon, UserIcon, HomeIcon, LayoutDashboardIcon, Hash } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { HOST_URL } from '@/config/config';
 import { cn } from '@/lib/utils';
@@ -147,6 +147,29 @@ const Sidebar = ({ isCollapsed, isMobile, onClose }: SidebarProps) => {
                   transition={{ delay: 0.2 }}
                 >
                   Perfil
+                </motion.span>
+              )}
+            </Link>
+          </motion.li>
+
+          <motion.li
+            variants={itemVariants}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+          >
+            <Link
+              to="/change-password"
+              className="flex items-center gap-3 px-4 py-2 rounded-md text-red-600 hover:bg-[#b4b4b4] hover:text-white transition-colors duration-300"
+              onClick={onClose}
+            >
+              <Hash className="h-5 w-5" />
+              {(!isCollapsed || isMobile) && (
+                <motion.span
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.2 }}
+                >
+                  Cambiar Contraseña
                 </motion.span>
               )}
             </Link>

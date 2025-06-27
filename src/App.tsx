@@ -18,6 +18,8 @@ import PasswordRecovery from "./pages/PasswordRecovery";
 import ResetPassword from "./pages/ResetPassword";
 import HomePage from "./pages/HomePage"; // Nueva página de inicio
 import { CardProvider } from "./contexts/CardContext";
+import ChangePassword from "./pages/ChangePassword";
+import AboutUs from "./pages/AboutUs";
 
 const queryClient = new QueryClient();
 
@@ -56,11 +58,17 @@ const App = () => (
               <Route path="/verify-email" element={<VerifyEmail />} />
               <Route path="/email-verified" element={<EmailVerified />} />
               <Route path="/reset-password" element={<ResetPassword />} />
-
+              <Route path="/about-us" element={<AboutUs />} />
+              <Route 
+                path="/storage/*" 
+                element={null}  // Esto evita que React Router maneje estas rutas
+              />
+              
               {/* Rutas protegidas */}
               <Route element={<ProtectedRoute requiresVerification={true} />}>
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/profile" element={<Profile />} />
+                <Route path="/change-password" element={<ChangePassword />} />
               </Route>
               {/* Ruta 404 */}
               <Route path="*" element={<NotFound />} />

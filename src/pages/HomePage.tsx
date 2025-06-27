@@ -4,6 +4,7 @@ import ThemeBackground from '@/components/ThemeBackground';
 import { motion } from 'framer-motion';
 import Navbar from '@/components/Navbar'; // Importar el nuevo Navbar
 import { HOST_URL } from '@/config/config';
+import Swal from 'sweetalert2';
 import { useAuth } from '@/contexts/AuthContext';
 import { PaymentService } from '@/services/Payment';
 import { useToast } from '@/hooks/use-toast';
@@ -66,54 +67,67 @@ const HomePage = () => {
     if (product.price > activeCard.balance) {
       toast.error({
         title: 'Saldo insuficiente',
-        description: `No tienes suficiente saldo para comprar ${product.name}. Saldo disponible: $${currentBalance}`
+        description: `No tienes suficiente saldo para comprar ${product.name}. Saldo disponible: $${activeCard.balance}`
       });
       return;
     }
 
-    setBuyingProductId(product.id);
-    try {
-      if (!user) {
-        toast.error({
-          title: 'Error',
-          description: 'Debes iniciar sesión para realizar compras'
-        });
-        return;
+    Swal.fire({
+      title: '¿Estás seguro de comprar?',
+      text: `Estás a punto de comprar "${product.name}" por $${product.price}.`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+      confirmButtonText: 'Sí, comprar',
+      cancelButtonText: 'Cancelar'
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        setBuyingProductId(product.id);
+        try {
+          if (!user) {
+            toast.error({
+              title: 'Error',
+              description: 'Debes iniciar sesión para realizar compras'
+            });
+            return;
+          }
+
+
+
+          // Crear una descripción que incluya el producto
+          const description = `Compra: ${product.name} - ${product.description.substring(0,100)}...`;
+          
+          // Aquí podrías usar el precio del producto si lo tienes disponible
+          // En este ejemplo uso 1.00 como monto de ejemplo
+          const amount = product.price; // O product.price si está disponible
+          
+          const { success, message } = await payConsumption(amount, description);
+          await refreshCards();
+        
+          if (success) {
+
+            toast.success({
+              title: 'Compra exitosa',
+              description: `Has comprado ${product.name} correctamente`
+            });
+          } else {
+            toast.error({
+              title: 'Error en la compra',
+              description: message || 'No se pudo procesar la compra'
+            });
+          }
+        } catch (error) {
+          toast.error({
+            title: 'Error',
+            description: 'Ocurrió un error al procesar tu compra'
+          });
+          console.error("Error al comprar producto:", error);
+        } finally {
+          setBuyingProductId(null);
+        }
       }
-
-
-
-      // Crear una descripción que incluya el producto
-      const description = `Compra: ${product.name} - ${product.description}`;
-      
-      // Aquí podrías usar el precio del producto si lo tienes disponible
-      // En este ejemplo uso 1.00 como monto de ejemplo
-      const amount = product.price; // O product.price si está disponible
-      
-      const { success, message } = await payConsumption(amount, description);
-      await refreshCards();
-    
-      if (success) {
-
-        toast.success({
-          title: 'Compra exitosa',
-          description: `Has comprado ${product.name} correctamente`
-        });
-      } else {
-        toast.error({
-          title: 'Error en la compra',
-          description: message || 'No se pudo procesar la compra'
-        });
-      }
-    } catch (error) {
-      toast.error({
-        title: 'Error',
-        description: 'Ocurrió un error al procesar tu compra'
-      });
-      console.error("Error al comprar producto:", error);
-    } finally {
-      setBuyingProductId(null);
-    }
+    });
   };
 
   return (
@@ -150,7 +164,7 @@ const HomePage = () => {
                   {category.products.map(product => (
                     <motion.div
                       key={product.id}
-                      className="bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden flex flex-col"
+                      className="bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden flex flex-col md:w-1/3 w-full"
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.3, delay: product.id * 0.05 }}
@@ -158,7 +172,7 @@ const HomePage = () => {
                       <img 
                         src={product.image_url || 'https://via.placeholder.com/300x200?text=No+Imagen'} 
                         alt={product.name} 
-                        className="w-full h-48 object-cover"
+                        className="w-full h-lg object-fill"
                       />
                       <div className="p-4 flex flex-col flex-grow">
                         <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">{product.name}</h4>

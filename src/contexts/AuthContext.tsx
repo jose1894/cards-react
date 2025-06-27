@@ -11,12 +11,22 @@ interface RegisterCredentials {
   password: string;
   password_c: string;
 }
+
+// Asumiendo que el tipo User en '@/types/User' incluye:
+// interface User {
+//   force_password_change?: boolean; // O solo force_password_change: boolean; si siempre está presente
+// }
 interface ResetPassword {
   email: string;
   password: string;
   password_confirmation: string;
   token: string;
-}
+ }
+interface ChangePassword {
+  password: string;
+  password_confirmation: string;
+  current_password: string;
+ }
 
 interface AuthContextType {
   user: User | null;
@@ -30,8 +40,9 @@ interface AuthContextType {
   isLoading: boolean;
   emailVerified: boolean;
   setEmailVerified: (verified: boolean) => void;
-  sendResetLink: (email: string) => object
-  resetPassword: (data: ResetPassword) => object
+  sendResetLink: (email: string) => object;
+  resetPassword: (data: ResetPassword) => object;
+  changePassword: (data: ChangePassword) => object;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -112,8 +123,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // Effect para manejar la navegación cuando el usuario cambia
   useEffect(() => {
-    if (user && location.pathname === '/login') {
-      navigate('/dashboard', { replace: true });
+    if (user) {      // Si se fuerza el cambio de contraseña y no estamos ya en la página de reset
+      if (parseInt(user.force_password_change) && location.pathname !== '/reset-password') {
+        navigate('/change-password', { replace: true });
+      } 
+      // Si no se fuerza el cambio y estamos en la página de login, redirigir al dashboard
+      else if (!parseInt(user.force_password_change) && location.pathname === '/login') {
+        navigate('/dashboard', { replace: true });
+      }
     }
   }, [user, navigate, location.pathname]);
 
@@ -285,6 +302,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
   }
 
+  const changePassword = async (data: ChangePassword) => {
+    const response = await axiosInstance.post('auth/change-password', data);
+    
+    if (response?.data?.success) {
+      return {
+        success: true,
+        message: response?.data?.message // Cambiado de errors a message para consistencia
+      };
+    }
+
+    return {
+      success: false,
+      message: response?.data?.message || 'Error al cambiar la contraseña' // Mensaje de error más específico
+    };
+  }
+
   const isAuthenticated = !!user;
 
   return (
@@ -302,7 +335,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         emailVerified,
         setEmailVerified,
         sendResetLink,
-        resetPassword
+        resetPassword,
+        changePassword
       }}
     >
       {children}
