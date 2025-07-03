@@ -1,162 +1,135 @@
-import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import React, { useState, useEffect } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { Loader2Icon } from 'lucide-react';
-import { Textarea } from './ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 
 interface PayDebtDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   pendingDebt: number;
-  availableBalance: number;
-  onPayDebt: (amount: number, reference: string, description: string) => Promise<{
-    success: boolean;
-    transaction?: any;
-    message?: string;
-  }>;
+  rate?: number;
+  amountBs?: number;
+  availableBalance?: number;
+  onPayDebt: (amount: number, reference: string, description: string) => Promise<any>;
+  disabled?: boolean;
+  isSpecificPayment?: boolean;
 }
 
-export default function PayDebtDialog({ open, onOpenChange, pendingDebt, availableBalance, onPayDebt }: PayDebtDialogProps) {
+const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
+  open,
+  onOpenChange,
+  pendingDebt,
+  rate,
+  amountBs,
+  onPayDebt,
+  disabled = false,
+  isSpecificPayment = false,
+}) => {
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
   const [description, setDescription] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const { toast } = useToast();
 
-  const handleSubmit = async () => {
-    if (!amount || parseFloat(amount) <= 0 || parseFloat(amount) > pendingDebt) {
+  useEffect(() => {
+    if (open) {
+      setAmount(pendingDebt.toFixed(2));
+      setReference('');
+      setDescription(isSpecificPayment ? 'Pago de cuota programada' : 'Abono a deuda');
+    }
+  }, [open, pendingDebt, isSpecificPayment]);
+
+  const handlePay = async () => {
+    const numericAmount = parseFloat(amount);
+    if (isNaN(numericAmount) || numericAmount <= 0) {
       toast.error({
-        title: 'Error',
-        description: 'Ingrese un monto válido que no exceda su deuda',
+        title: 'Monto inválido',
+        description: 'Por favor, ingresa un monto válido para pagar.',
+      });
+      return;
+    }
+    if (!reference.trim()) {
+      toast.error({
+        title: 'Referencia requerida',
+        description: 'Por favor, ingresa el número de referencia del pago.',
       });
       return;
     }
 
     setIsProcessing(true);
-    try {
-      const { success, transaction, message } = await onPayDebt(
-        parseFloat(amount), 
-        reference, 
-        description
-      );
+    const result = await onPayDebt(numericAmount, reference, description);
+    setIsProcessing(false);
 
-      if (success) {
-        toast.success({
-          title: 'Pago registrado',
-          description: message || 'Tu pago está pendiente de verificación',
-        });
-        onOpenChange(false);
-        setAmount('');
-        setReference('');
-        setDescription('');
-      } else {
-        toast.error({
-          title: 'Error',
-          description: message || 'Error al procesar el pago',
-        });
-      }
-    } catch (error) {
-      console.error('Error processing payment:', error);
-      toast.error({
-        title: 'Error',
-        description: 'Ocurrió un error al procesar el pago',
-      });
-    } finally {
-      setIsProcessing(false);
+    if (result?.success) {
+      onOpenChange(false);
     }
   };
 
+  const calculatedAmountBs = amountBs ?? (rate ? parseFloat(amount) * rate : null);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle>Pagar Deuda</DialogTitle>
+          <DialogTitle>{isSpecificPayment ? 'Pagar Cuota Programada' : 'Pagar Deuda'}</DialogTitle>
           <DialogDescription>
-            Ingrese el monto y detalles del pago. Estará pendiente hasta verificación.
+            {isSpecificPayment 
+              ? 'Realiza el pago de tu cuota. Ingresa los detalles de la transacción.'
+              : 'Realiza un abono a tu deuda pendiente. Ingresa los detalles de la transacción.'
+            }
           </DialogDescription>
         </DialogHeader>
-        
         <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="amount" className="text-right">
-              Monto ($)
-            </Label>
-            <Input
-              id="amount"
-              type="number"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="col-span-3"
-              placeholder="Ej: 500.00"
-              max={pendingDebt}
-              min="0.01"
-              step="0.01"
-            />
-          </div>
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="reference" className="text-right">
-              Referencia
-            </Label>
-            <Input
-              id="reference"
-              type="text"
-              value={reference}
-              onChange={(e) => setReference(e.target.value)}
-              className="col-span-3"
-              placeholder="Número de referencia bancaria"
-            />
+          <div className="space-y-2">
+            <Label htmlFor="amount">Monto a Pagar ($)</Label>
+            <Input id="amount" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" readOnly={isSpecificPayment} className={isSpecificPayment ? 'bg-gray-100 dark:bg-gray-800' : ''} />
           </div>
 
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="description" className="text-right">
-              Descripción
-            </Label>
-            <Textarea
-              id="description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="col-span-3"
-              placeholder="Detalla el propósito de este pago (requerido)"
-              required
-              rows={3}
-            />
-          </div>
+          {calculatedAmountBs && (
+            <div className="space-y-2 p-3 bg-muted/50 rounded-md">
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-muted-foreground">Monto en Bolívares (aprox.):</span>
+                <span className="font-semibold">Bs. {calculatedAmountBs.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              </div>
+              {rate && (
+                <div className="flex justify-between items-center text-xs">
+                  <span className="text-muted-foreground">Tasa de cambio:</span>
+                  <span className="font-medium">{rate.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs/$</span>
+                </div>
+              )}
+            </div>
+          )}
 
-          <div className="text-sm text-muted-foreground mt-2 space-y-1">
-            <p>Deuda pendiente: {new Intl.NumberFormat('es-ES', {
-              style: 'currency',
-              currency: 'USD'
-            }).format(pendingDebt)}</p>
-            <p className="text-yellow-600">Nota: El pago no afectará tu balance hasta ser verificado</p>
+          <div className="space-y-2">
+            <Label htmlFor="reference">Referencia Bancaria</Label>
+            <Input id="reference" value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Nro. de referencia del pago" required />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="description">Descripción (Opcional)</Label>
+            <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Ej: Pago de la cuota de Mayo" />
           </div>
         </div>
-        
         <DialogFooter>
-          <Button 
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={isProcessing}
-          >
-            Cancelar
-          </Button>
-          <Button 
-            type="button"
-            onClick={handleSubmit}
-            disabled={!amount || parseFloat(amount) > pendingDebt || isProcessing || !description.trim()}
-          >
-            {isProcessing ? (
-              <>
-                <Loader2Icon className="h-4 w-4 animate-spin mr-2" />
-                Procesando...
-              </>
-            ) : 'Registrar Pago'}
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isProcessing}>Cancelar</Button>
+          <Button onClick={handlePay} disabled={disabled || isProcessing || !amount || !reference}>
+            {isProcessing && <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />}
+            {isProcessing ? 'Procesando...' : 'Confirmar Pago'}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
-}
+};
+
+export default PayDebtDialog;

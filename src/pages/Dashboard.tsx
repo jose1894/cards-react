@@ -33,6 +33,7 @@ import { PaymentService } from '@/services/Payment';
 import { useToast } from '@/hooks/use-toast';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useCard } from '@/contexts/CardContext';
+import { ScheduledPaymentsService, type ScheduledPayment } from '@/services/ScheduledPaymentsService';
 
 const Dashboard = () => {
   const { activeCard, cards, loading: cardsLoading, refreshCards } = useCard();
@@ -47,9 +48,12 @@ const Dashboard = () => {
   const [transactions, setTransactions] = useState([]);
   const [requests, setRequests] = useState(null);
   const [isRequesting, setIsRequesting] = useState(false);
+  const [scheduledPayments, setScheduledPayments] = useState<ScheduledPayment[]>([]);
+  const [selectedPayment, setSelectedPayment] = useState<ScheduledPayment | null>(null);
   const { user, logout } = useAuth();
   const { getRequests, cardRequest } = RequestCard();
   const { payConsumption, createPaymentOrder } = PaymentService();
+  const { getScheduledPayments } = ScheduledPaymentsService();
   const { isSidebarCollapsed, toggleSidebar, isMobileSidebarOpen, toggleMobileSidebar } = useSidebar();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -70,8 +74,17 @@ const Dashboard = () => {
         balanceAfter: activeCard.balance,
         status: t.status
       })));
+
+      const fetchScheduledPayments = async () => {
+        if (activeCard) {
+          const payments = await getScheduledPayments();
+          setScheduledPayments(payments);
+        }
+      };
+      fetchScheduledPayments();
     }
   }, [activeCard]);
+
 
   useEffect(() => {
     if (user) {
@@ -116,6 +129,11 @@ const Dashboard = () => {
       await refreshCards();
     }
     setIsRequesting(false);
+  };
+
+  const handlePayScheduledPayment = (payment: ScheduledPayment) => {
+    setSelectedPayment(payment);
+    setShowPayDebtDialog(true);
   };
 
   const handleRequestExtension = (amount: number) => {
@@ -251,6 +269,17 @@ const Dashboard = () => {
     }
   };
 
+  const handlePayDebtDialogChange = (isOpen: boolean) => {
+    setShowPayDebtDialog(isOpen);
+    if (!isOpen) {
+      // Retrasar un poco el reseteo para que el diálogo se cierre con los datos correctos
+      // y no se vea un parpadeo en la UI.
+      setTimeout(() => {
+        setSelectedPayment(null);
+      }, 300);
+    }
+  };
+
   const renderCardContent = () => {
     if (cardsLoading) {
       return (
@@ -275,15 +304,70 @@ const Dashboard = () => {
             status={activeCard.status}
           />
 
+          {/* Tasa BCV */}
+          {scheduledPayments.length > 0 && scheduledPayments[0].rate && (
+            <div className="mt-4 px-2 text-center text-2xl">
+              <span className="text-muted-foreground">Tasa BCV actual: </span>
+              <span className="font-semibold">{scheduledPayments[0].rate.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs/$</span>
+            </div>
+          )}
+
+          {/* Fechas de Pago */}
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 px-2">
+            {scheduledPayments.length > 0 ? (
+              scheduledPayments.slice(0, 2).map((payment) => (
+                <div key={payment.id} className="bg-card-foreground/5 p-4 rounded-lg shadow-sm flex flex-col">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">Próximo Pago</span>
+                    <span 
+                      className={`px-2 py-1 text-xs font-medium rounded-full ${
+                        payment.status === 'late' ? 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-200' : 
+                        payment.status === 'paid' ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-200' : 
+                        'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-200'
+                      }`}
+                    >
+                      {payment.status === 'late' ? 'Atrasado' : payment.status === 'paid' ? 'Pagado' : 'Pendiente'}
+                    </span>
+                  </div>
+                  <div className="mt-1">
+                    <p className="text-2xl font-semibold">${Math.abs(payment.remaining_amount).toFixed(2)}</p>
+                    {payment.amount_bs && (
+                      <p className="text-sm text-muted-foreground">
+                        Equivalente a Bs. {Math.abs(payment.amount_bs).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                    )}
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Fecha: {new Date(payment.due_date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  </p>
+                  <div className="mt-auto pt-4">
+                    <Button
+                      onClick={() => handlePayScheduledPayment(payment)}
+                      className="w-full"
+                      variant="default"
+                      size="sm"
+                      disabled={payment.status === 'paid' || activeCard.status !== 'active'}
+                    >
+                      Pagar
+                    </Button>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="sm:col-span-2 text-center text-muted-foreground py-4">No hay pagos programados.</div>
+            )}
+          </div>
+
           <div className="flex flex-col sm:flex-row justify-between gap-2 mt-8 px-2">
             <Button 
               onClick={() => setShowExtensionDialog(true)}
               className="flex-1 gap-2"
               variant="outline"
-              disabled={activeCard.status !== 'active'}
+              // disabled={activeCard.status !== 'active'}
+              disabled={true}
             >
               <PlusCircleIcon className="h-4 w-4" />
-              <span className="hidden sm:inline">Solicitar Extensión</span>
+              <span className=" sm:inline">Solicitar Extensión</span>
             </Button>
             <Button 
               onClick={() => setShowPayConsumptionDialog(true)}
@@ -292,7 +376,7 @@ const Dashboard = () => {
               disabled={activeCard.status !== 'active' || availableBalance <= 0}
             >
               <BanknoteIcon className="h-4 w-4" />
-              <span className="hidden sm:inline">Pagar Consumo</span>
+              <span className="sm:inline">Pagar Consumo</span>
             </Button>
             <Button 
               onClick={() => setShowPayDebtDialog(true)}
@@ -301,7 +385,7 @@ const Dashboard = () => {
               disabled={activeCard.status !== 'active' || pendingDebt <= 0}
             >
               <BanknoteIcon className="h-4 w-4" />
-              <span className="hidden sm:inline">Pagar Deuda</span>
+              <span className="sm:inline">Pagar Deuda</span>
             </Button>
           </div>
         </>
@@ -483,11 +567,14 @@ const Dashboard = () => {
           
           <PayDebtDialog 
             open={showPayDebtDialog} 
-            onOpenChange={setShowPayDebtDialog}
-            pendingDebt={pendingDebt}
+            onOpenChange={handlePayDebtDialogChange}
+            pendingDebt={selectedPayment ? Math.abs(selectedPayment.remaining_amount) : pendingDebt}
+            rate={selectedPayment?.rate}
+            amountBs={selectedPayment?.amount_bs ? Math.abs(selectedPayment.amount_bs) : undefined}
             availableBalance={availableBalance}
             onPayDebt={handlePayDebt}
             disabled={!activeCard || activeCard.status !== 'active'}
+            isSpecificPayment={!!selectedPayment}
           />
           
           <Dialog open={showPayConsumptionDialog} onOpenChange={setShowPayConsumptionDialog}>
