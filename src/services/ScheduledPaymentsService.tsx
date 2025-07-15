@@ -1,5 +1,6 @@
 import axiosInstance from '@/config/axiosInstance';
 import { useToast } from '@/hooks/use-toast';
+import { useCallback } from 'react';
 
 export interface ScheduledPayment {
   id: number;
@@ -29,6 +30,12 @@ export interface CreateScheduledPaymentData {
   notes?: string;
 }
 
+export interface PayScheduledPaymentData {
+  amount: number;
+  bank_reference: string;
+  description?: string;
+}
+
 export interface UpdateScheduledPaymentData {
   status?: 'late' | 'paid' | 'pending';
   paid_date?: string | null;
@@ -40,7 +47,7 @@ export const ScheduledPaymentsService = () => {
   const { toast } = useToast();
   const endpoint = '/auth/scheduled-payments';
 
-  const getScheduledPayments = async (): Promise<ScheduledPayment[]> => {
+  const getScheduledPayments = useCallback(async (): Promise<ScheduledPayment[]> => {
     try {
       const response = await axiosInstance.get(endpoint);
       return response.data.data || [];
@@ -51,9 +58,9 @@ export const ScheduledPaymentsService = () => {
       });
       return [];
     }
-  };
+  }, [endpoint, toast]);
 
-  const createScheduledPayment = async (data: CreateScheduledPaymentData) => {
+  const createScheduledPayment = useCallback(async (data: CreateScheduledPaymentData) => {
     try {
       const response = await axiosInstance.post(endpoint, data);
       toast.success({
@@ -69,9 +76,9 @@ export const ScheduledPaymentsService = () => {
       });
       return { success: false, message, errors: error.response?.data?.errors };
     }
-  };
+  }, [endpoint, toast]);
 
-  const updateScheduledPayment = async (id: number, data: UpdateScheduledPaymentData) => {
+  const updateScheduledPayment = useCallback(async (id: number, data: UpdateScheduledPaymentData) => {
     try {
       const response = await axiosInstance.put(`${endpoint}/${id}`, data);
       toast.success({
@@ -87,9 +94,9 @@ export const ScheduledPaymentsService = () => {
       });
       return { success: false, message, errors: error.response?.data?.errors };
     }
-  };
+  }, [endpoint, toast]);
 
-  const deleteScheduledPayment = async (id: number) => {
+  const deleteScheduledPayment = useCallback(async (id: number) => {
     try {
       await axiosInstance.delete(`${endpoint}/${id}`);
       toast.success({
@@ -105,12 +112,31 @@ export const ScheduledPaymentsService = () => {
       });
       return { success: false, message };
     }
-  };
+  }, [endpoint, toast]);
+
+  const payScheduledPayment = useCallback(async (id: number, data: PayScheduledPaymentData) => {
+    try {
+      const response = await axiosInstance.post(`${endpoint}/${id}/pay`, data);
+      toast.success({
+        title: 'Pago de cuota procesado',
+        description: 'El pago de la cuota se ha registrado y está en revisión.',
+      });
+      return { success: true, data: response.data.data };
+    } catch (error: any) {
+      const message = error.response?.data?.message || 'No se pudo procesar el pago de la cuota.';
+      toast.error({
+        title: 'Error al pagar cuota',
+        description: message,
+      });
+      return { success: false, message, errors: error.response?.data?.errors };
+    }
+  }, [endpoint, toast]);
 
   return {
     getScheduledPayments,
     createScheduledPayment,
     updateScheduledPayment,
     deleteScheduledPayment,
+    payScheduledPayment,
   };
 };

@@ -116,7 +116,7 @@ const Index = () => {
               disabled={creditCardData.pendingDebt <= 0}
             >
               <BanknoteIcon className="h-4 w-4" />
-              Pagar Deuda
+              Pagar 30%
             </Button>
           </div>
           

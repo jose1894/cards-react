@@ -33,7 +33,9 @@ import { PaymentService } from '@/services/Payment';
 import { useToast } from '@/hooks/use-toast';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useCard } from '@/contexts/CardContext';
-import { ScheduledPaymentsService, type ScheduledPayment } from '@/services/ScheduledPaymentsService';
+import { ScheduledPaymentsService, type ScheduledPayment } from '@/services/ScheduledPaymentsService.tsx';
+import { PaymentRecordService, type PaymentRecord } from '@/services/PaymentRecordService.tsx';
+import PaymentHistory from '@/components/PaymentHistory.tsx';
 
 const Dashboard = () => {
   const { activeCard, cards, loading: cardsLoading, refreshCards } = useCard();
@@ -49,11 +51,14 @@ const Dashboard = () => {
   const [requests, setRequests] = useState(null);
   const [isRequesting, setIsRequesting] = useState(false);
   const [scheduledPayments, setScheduledPayments] = useState<ScheduledPayment[]>([]);
+  const [paymentRecords, setPaymentRecords] = useState<PaymentRecord[]>([]);
+  const [loadingPayments, setLoadingPayments] = useState(true);
   const [selectedPayment, setSelectedPayment] = useState<ScheduledPayment | null>(null);
   const { user, logout } = useAuth();
   const { getRequests, cardRequest } = RequestCard();
   const { payConsumption, createPaymentOrder } = PaymentService();
-  const { getScheduledPayments } = ScheduledPaymentsService();
+  const { getScheduledPayments, payScheduledPayment } = ScheduledPaymentsService();
+  const { getPaymentRecords } = PaymentRecordService();
   const { isSidebarCollapsed, toggleSidebar, isMobileSidebarOpen, toggleMobileSidebar } = useSidebar();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -63,7 +68,6 @@ const Dashboard = () => {
     if (activeCard) {
       setAvailableBalance(activeCard.balance);
       setPendingDebt(activeCard.debt);
-      // console.log('transacciones')
       setTransactions(activeCard.transactions.map((t: any) => ({
         id: t.id,
         transaction_date: t.transaction_date,
@@ -75,35 +79,38 @@ const Dashboard = () => {
         status: t.status
       })));
 
-      const fetchScheduledPayments = async () => {
-        if (activeCard) {
-          const payments = await getScheduledPayments();
+      const fetchCardData = async () => {
+        setLoadingPayments(true);
+        try {
+          const [payments, records] = await Promise.all([
+            getScheduledPayments(),
+            getPaymentRecords()
+          ]);
           setScheduledPayments(payments);
+          setPaymentRecords(records);
+        } catch (error) {
+          console.error('Error fetching card data:', error);
+        } finally {
+          setLoadingPayments(false);
         }
       };
-      fetchScheduledPayments();
+      fetchCardData();
+    } else {
+      // Si no hay tarjeta activa, limpiar los datos relacionados
+      setScheduledPayments([]);
+      setPaymentRecords([]);
+      setLoadingPayments(false); // Asegurarse de que el loading se detenga
     }
-  }, [activeCard]);
+  }, [activeCard, getPaymentRecords, getScheduledPayments]);
 
 
   useEffect(() => {
-    if (user) {
-      const requiredFields = ['municipality', 'gender', 'date_of_birth', 'address', 'phone_number'];
-      const isProfileIncomplete = requiredFields.some(field => !user[field]);
-      
-      if (isProfileIncomplete) {
-        navigate('/profile');
-        return;
-      }
-    }
-    const fetchRequests = async () => {
+    const fetchInitialData = async () => {
       try {
         const requestsResponse = await getRequests();
         setRequests(requestsResponse);
-        // const cards = await refreshCards();
-        // console.log(cards);
       } catch (error) {
-        console.error('Error fetching requests:', error);
+        console.error('Error fetching initial data:', error);
       }
     };
 
@@ -115,8 +122,7 @@ const Dashboard = () => {
         navigate('/profile');
         return;
       }
-
-      fetchRequests();
+      fetchInitialData();
     }
   }, [user, navigate]);
 
@@ -138,6 +144,43 @@ const Dashboard = () => {
 
   const handleRequestExtension = (amount: number) => {
     // Lógica para solicitar extensión
+  };
+
+  const handlePayDebtSubmit = async (amount: number, reference: string, description: string) => {
+    setIsProcessingPayment(true);
+    try {
+      if (selectedPayment) {
+        // Pagar una cuota programada específica
+        const result = await payScheduledPayment(selectedPayment.id, {
+          amount,
+          bank_reference: reference,
+          description,
+        });
+
+        if (result.success) {
+          toast.success({
+            title: 'Pago de cuota procesado',
+            description: 'Tu pago está en revisión y se reflejará pronto.',
+          });
+          await refreshCards();
+          const payments = await getScheduledPayments();
+          setScheduledPayments(payments);
+          return { success: true };
+        }
+        throw new Error(result.message || 'No se pudo procesar el pago de la cuota.');
+      } else {
+        // Pagar deuda general
+        return handlePayDebt(amount, reference, description);
+      }
+    } catch (error: any) {
+      toast.error({
+        title: 'Error en el Pago',
+        description: error.message || 'Ocurrió un error al procesar el pago.',
+      });
+      return { success: false };
+    } finally {
+      setIsProcessingPayment(false);
+    }
   };
 
   const handlePayDebt = async (amount: number, reference: string, description: string) => {
@@ -291,6 +334,8 @@ const Dashboard = () => {
     }
 
     if (activeCard) {
+      const unpaidPayments = scheduledPayments.filter(p => p.status !== 'paid');
+
       return (
         <>
           <CreditCard 
@@ -313,10 +358,10 @@ const Dashboard = () => {
           )}
 
           {/* Fechas de Pago */}
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 px-2">
-            {scheduledPayments.length > 0 ? (
-              scheduledPayments.slice(0, 2).map((payment) => (
-                <div key={payment.id} className="bg-card-foreground/5 p-4 rounded-lg shadow-sm flex flex-col">
+          <div className="mt-6 mx-auto flex overflow-x-auto space-x-4 pb-4 px-4 max-h-[80vh] max-w-[1200px]">
+            {unpaidPayments.length > 0 ? (
+              unpaidPayments.map((payment) => (
+                <div key={payment.id} className="bg-white p-4 rounded-lg shadow-lg flex flex-col flex-shrink-0 w-[280px] sm:w-[300px]">
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-muted-foreground">Próximo Pago</span>
                     <span 
@@ -338,7 +383,11 @@ const Dashboard = () => {
                     )}
                   </div>
                   <p className="text-sm text-muted-foreground mt-1">
-                    Fecha: {new Date(payment.due_date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    Fecha pago: {new Date(new Date(payment.due_date).getTime() + 12 * 60 * 60 * 1000).toLocaleDateString('es-ES', {
+                                            day: '2-digit',
+                                            month: '2-digit',
+                                            year: 'numeric',
+                                          })}
                   </p>
                   <div className="mt-auto pt-4">
                     <Button
@@ -354,7 +403,7 @@ const Dashboard = () => {
                 </div>
               ))
             ) : (
-              <div className="sm:col-span-2 text-center text-muted-foreground py-4">No hay pagos programados.</div>
+              <div className="w-full text-center text-muted-foreground py-4">No hay pagos programados pendientes.</div>
             )}
           </div>
 
@@ -382,10 +431,11 @@ const Dashboard = () => {
               onClick={() => setShowPayDebtDialog(true)}
               className="flex-1 gap-2"
               variant="default"
-              disabled={activeCard.status !== 'active' || pendingDebt <= 0}
+              // disabled={activeCard.status !== 'active' || pendingDebt <= 0}
+              disabled={true}
             >
               <BanknoteIcon className="h-4 w-4" />
-              <span className="sm:inline">Pagar Deuda</span>
+              <span className="sm:inline">Pagar 30% Inicial</span>
             </Button>
           </div>
         </>
@@ -529,6 +579,7 @@ const Dashboard = () => {
                 <Tabs defaultValue="transactions" className="w-full min-h-full overflow-y-auto">
                   <TabsList className="grid grid-cols-3 w-full">
                     <TabsTrigger value="transactions">Movimientos</TabsTrigger>
+                    <TabsTrigger value="payments">Pagos</TabsTrigger>
                   </TabsList>
                   <TabsContent value="transactions" className="mt-4">
                     <div className="flex justify-between items-center mb-3">
@@ -549,6 +600,16 @@ const Dashboard = () => {
                       creditLimit={activeCard?.credit_limit || 0}
                       key={transactions.length}
                     />
+                  </TabsContent>
+                  <TabsContent value="payments" className="mt-4">
+                    {loadingPayments ? (
+                      <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
+                        <Loader2Icon className="h-8 w-8 animate-spin text-blue-500" />
+                        <p className="text-muted-foreground">Cargando historial de pagos...</p>
+                      </div>
+                    ) : (
+                        <PaymentHistory payments={paymentRecords} />
+                    )}
                   </TabsContent>
                 </Tabs>
               </motion.div>
@@ -572,7 +633,7 @@ const Dashboard = () => {
             rate={selectedPayment?.rate}
             amountBs={selectedPayment?.amount_bs ? Math.abs(selectedPayment.amount_bs) : undefined}
             availableBalance={availableBalance}
-            onPayDebt={handlePayDebt}
+            onPayDebt={handlePayDebtSubmit}
             disabled={!activeCard || activeCard.status !== 'active'}
             isSpecificPayment={!!selectedPayment}
           />
