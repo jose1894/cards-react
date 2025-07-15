@@ -236,6 +236,34 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
                     <span className="text-sm text-gray-700 dark:text-gray-300">Nro Telf: <b>0424-5422889</b></span>
                   </div>
                 </div>
+
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col sm:flex-row items-center gap-4 gap-2 border border-gray-200 dark:border-gray-700 mt-4">
+                  <img
+                    src="https://upload.wikimedia.org/wikipedia/commons/4/4a/Banco_de_Venezuela_logo.png"
+                    alt="Banco Provincial"
+                    className="w-20 h-10 object-contain"
+                  />
+                  <div className='flex flex-col'>
+                    <span className="font-bold text-gray-900 dark:text-white">Banco Provincial 0108</span>
+                    <span className="text-sm text-gray-700 dark:text-gray-300">Rif: <b>J-50652181-4</b></span>
+                    <span className="text-sm text-gray-700 dark:text-gray-300">Automercados del Centro RYS CA</span>
+                    <span className="text-sm text-gray-700 dark:text-gray-300">Nro Telf: <b>0412-6735410</b></span>
+                  </div>
+                </div>
+
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col sm:flex-row items-center gap-4 gap-2 border border-gray-200 dark:border-gray-700 mt-4">
+                  <img
+                    src="https://upload.wikimedia.org/wikipedia/commons/4/4a/Banco_de_Venezuela_logo.png"
+                    alt="Banesco"
+                    className="w-20 h-10 object-contain"
+                  />
+                  <div className='flex flex-col'>
+                    <span className="font-bold text-gray-900 dark:text-white">Banesco</span>
+                    <span className="text-sm text-gray-700 dark:text-gray-300">Rif: <b>J-40936990-0</b></span>
+                    <span className="text-sm text-gray-700 dark:text-gray-300">BOGO</span>
+                    <span className="text-sm text-gray-700 dark:text-gray-300">Nro Telf: <b>0412-7666700</b></span>
+                  </div>
+                </div>
               </AccordionContent>
             </AccordionItem>
           </Accordion>
