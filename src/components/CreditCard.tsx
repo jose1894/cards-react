@@ -36,10 +36,10 @@ const CreditCard: React.FC<CreditCardProps> = ({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6 }}
-      className="w-full mt-4 max-w-sm mx-auto relative rounded-full"
+      className="w-full mt-4 px-1 max-w-sm mx-auto relative rounded-full"
     >
       {/* SVG como fondo */}
-      <div className="absolute inset-0 z-0">
+      <div className="mx-2 absolute inset-0 z-0">
         <img src={CardSVG} alt="Fondo Tarjeta" className=" rounded-sm object-fit" />
       </div>
 
