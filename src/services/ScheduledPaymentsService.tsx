@@ -49,8 +49,8 @@ export const ScheduledPaymentsService = () => {
 
   const getScheduledPayments = useCallback(async (): Promise<ScheduledPayment[]> => {
     try {
-      const response = await axiosInstance.get(endpoint);
-      return response.data.data || [];
+      const response = await axiosInstance.get(endpoint, { params: {all: true}});
+      return response.data || [];
     } catch (error: any) {
       toast.error({
         title: 'Error al obtener pagos programados',

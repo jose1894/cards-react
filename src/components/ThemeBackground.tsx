@@ -22,6 +22,12 @@ const ThemeBackground: React.FC<ThemeBackgroundProps> = ({ children, className =
         {children}
       </div>
 
+
+      {/* Icono de WhatsApp */}
+      <a href="https://wa.me/584127493384?text=" className="whatsapp" target="_blank">
+          <img src="/whatsapp-icon.png" alt="Whatsapp" />
+      </a>
+
       {showFooter && (<Footer />)}
     </div>
   );

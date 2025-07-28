@@ -276,3 +276,25 @@
     transform: translate(-50%, -50%) scale(1);
   }
 }
+
+/* whatsapp */
+.whatsapp {
+  position: fixed;
+  width: 65px;
+  height: 65px;
+  bottom: 40px;
+  left: 40px;
+  color: #fff;
+  border-radius: 50px;
+  text-align: center;
+  font-size: 30px;
+  z-index: 100;
+}
+.whatsapp img {
+  width: 100%;
+}
+
+.whatsapp-icon {
+  margin-top: 13px;
+  background-color: #fff;
+}
