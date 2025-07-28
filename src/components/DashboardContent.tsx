@@ -1,0 +1,245 @@
+import React from 'react';
+import { motion } from 'framer-motion';
+import CreditCard from '@/components/CreditCard';
+import { Button } from '@/components/ui/button';
+import { 
+  BanknoteIcon, 
+  PlusCircleIcon,
+  SendIcon,
+  ClockIcon,
+  AlertCircleIcon,
+  InfoIcon,
+  Loader2Icon
+} from 'lucide-react';
+import { type ScheduledPayment } from '@/services/ScheduledPaymentsService.tsx';
+
+interface DashboardContentProps {
+  cardsLoading: boolean;
+  activeCard: any;
+  scheduledPayments: ScheduledPayment[];
+  user: any;
+  availableBalance: number;
+  pendingDebt: number;
+  requests: any;
+  isRequesting: boolean;
+  handlePayScheduledPayment: (payment: ScheduledPayment) => void;
+  setShowExtensionDialog: (show: boolean) => void;
+  setShowPayConsumptionDialog: (show: boolean) => void;
+  setShowPayDebtDialog: (show: boolean) => void;
+  handleCardRequest: () => void;
+}
+
+export const DashboardContent: React.FC<DashboardContentProps> = ({
+  cardsLoading,
+  activeCard,
+  scheduledPayments,
+  user,
+  availableBalance,
+  pendingDebt,
+  requests,
+  isRequesting,
+  handlePayScheduledPayment,
+  setShowExtensionDialog,
+  setShowPayConsumptionDialog,
+  setShowPayDebtDialog,
+  handleCardRequest,
+}) => {
+  if (cardsLoading) {
+    return (
+      <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
+        <Loader2Icon className="h-8 w-8 animate-spin text-blue-500" />
+        <p className="text-muted-foreground">Cargando información de la tarjeta...</p>
+      </div>
+    );
+  }
+
+  if (activeCard) {
+    const unpaidPayments = scheduledPayments.filter(p => p.status !== 'paid');
+
+    return (
+      <>
+        <CreditCard 
+          cardNumber={activeCard.card_number}
+          cardHolder={user?.full_name || ''}
+          expiryDate={activeCard.expiry_date}
+          balance={activeCard.balance}
+          creditLimit={activeCard.credit_limit}
+          availableCredit={availableBalance}
+          pendingDebt={pendingDebt}
+          status={activeCard.status}
+        />
+
+        {/* Tasa BCV */}
+        {scheduledPayments.length > 0 && scheduledPayments[0].rate && (
+          <div className="mt-4 px-2 text-center text-2xl">
+            <span className="text-muted-foreground">Tasa BCV actual: </span>
+            <span className="font-semibold">{scheduledPayments[0].rate.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs/$</span>
+          </div>
+        )}
+
+        {/* Fechas de Pago */}
+        <div className="mt-6 mx-auto flex overflow-x-auto space-x-4 pb-4 px-4 max-h-[80vh] max-w-[1200px]">
+          {unpaidPayments.length > 0 ? (
+            unpaidPayments.map((payment) => (
+              <div key={payment.id} className="bg-white p-4 rounded-lg shadow-lg flex flex-col flex-shrink-0 w-[280px] sm:w-[300px]">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">Próximo Pago</span>
+                  <span 
+                    className={`px-2 py-1 text-xs font-medium rounded-full ${
+                      payment.status === 'late' ? 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-200' : 
+                      payment.status === 'paid' ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-200' : 
+                      'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-200'
+                    }`}
+                  >
+                    {payment.status === 'late' ? 'Atrasado' : payment.status === 'paid' ? 'Pagado' : 'Pendiente'}
+                  </span>
+                </div>
+                <div className="mt-1">
+                  <p className="text-2xl font-semibold">${Math.abs(payment.remaining_amount).toFixed(2)}</p>
+                  {payment.amount_bs && (
+                    <p className="text-sm text-muted-foreground">
+                      Equivalente a Bs. {Math.abs(payment.amount_bs).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </p>
+                  )}
+                </div>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Fecha pago: {new Date(new Date(payment.due_date).getTime() + 12 * 60 * 60 * 1000).toLocaleDateString('es-ES', {
+                                          day: '2-digit',
+                                          month: '2-digit',
+                                          year: 'numeric',
+                                        })}
+                </p>
+                <div className="mt-auto pt-4">
+                  <Button
+                    onClick={() => handlePayScheduledPayment(payment)}
+                    className="w-full"
+                    variant="default"
+                    size="sm"
+                    disabled={payment.status === 'paid'}
+                  >
+                    Pagar
+                  </Button>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="w-full text-center text-muted-foreground py-4">No hay pagos programados pendientes.</div>
+          )}
+        </div>
+
+        <div className="flex flex-col sm:flex-row justify-between gap-2 mt-8 px-2">
+          <Button 
+            onClick={() => setShowExtensionDialog(true)}
+            className="flex-1 gap-2"
+            variant="outline"
+            // disabled={activeCard.status !== 'active'}
+            disabled={true}
+          >
+            <PlusCircleIcon className="h-4 w-4" />
+            <span className=" sm:inline">Solicitar Extensión</span>
+          </Button>
+          <Button 
+            onClick={() => setShowPayConsumptionDialog(true)}
+            className="flex-1 gap-2 bg-green-600 text-white hover:bg-green-500"
+            variant="outline"
+            disabled={activeCard.status !== 'active' || availableBalance <= 0}
+          >
+            <BanknoteIcon className="h-4 w-4" />
+            <span className="sm:inline">Pagar Consumo</span>
+          </Button>
+          <Button 
+            onClick={() => setShowPayDebtDialog(true)}
+            className="flex-1 gap-2"
+            variant="default"
+            // disabled={activeCard.status !== 'active' || pendingDebt <= 0}
+            disabled={true}
+          >
+            <BanknoteIcon className="h-4 w-4" />
+            <span className="sm:inline">Pagar 30% Inicial</span>
+          </Button>
+        </div>
+      </>
+    );
+  }
+
+  if (requests?.length) {
+    const pendingRequest = requests.find(req => 
+      req.status === 'pending' || req.status === 'PENDING'
+    );
+    
+    if (pendingRequest) {
+      return (
+        <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
+          <div className="flex items-center gap-3 bg-yellow-50 text-yellow-800 px-4 py-3 rounded-lg">
+            <ClockIcon className="h-5 w-5 text-yellow-600" />
+            <div>
+              <h3 className="font-medium">Solicitud en revisión</h3>
+              <p className="text-sm">Tu solicitud de tarjeta está siendo procesada</p>
+            </div>
+          </div>
+          
+          <div className="text-center">
+            <p className="text-muted-foreground">
+              Fecha de solicitud: {new Date(pendingRequest.created_at).toLocaleDateString()}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    const rejectedRequest = requests.find(req => req.status === 'rejected' || req.status === 'REJECTED');
+    if (rejectedRequest) {
+      return (
+        <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
+          <div className="flex items-center gap-3 bg-red-50 text-red-800 px-4 py-3 rounded-lg">
+            <AlertCircleIcon className="h-5 w-5 text-red-600" />
+            <div>
+              <h3 className="font-medium">Solicitud rechazada</h3>
+              <p className="text-sm">{rejectedRequest.rejectionReason || 'No cumples con los requisitos'}</p>
+            </div>
+          </div>
+          
+          <Button 
+            onClick={handleCardRequest}
+            className="mt-4 bg-green-600 text-white hover:bg-green-500"
+            variant="default"
+          >
+            <SendIcon className="h-4 w-4" />
+            Volver a solicitar
+          </Button>
+        </div>
+      );
+    }
+  }
+
+  return (
+    <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
+      <div className="flex items-center gap-3 bg-blue-50 text-blue-800 px-4 py-3 rounded-lg">
+        <InfoIcon className="h-5 w-5 text-blue-600" />
+        <div>
+          <h3 className="font-medium">No tienes tarjeta de consumo</h3>
+          <p className="text-sm">Solicita tu tarjeta de consumo para empezar a usarla</p>
+        </div>
+      </div>
+      
+      <Button 
+        onClick={handleCardRequest}
+        className="mt-4 bg-green-600 text-white hover:bg-green-500"
+        variant="default"
+        disabled={isRequesting}
+      >
+        {isRequesting ? (
+          <>
+            <Loader2Icon className="h-4 w-4 animate-spin mr-2" />
+            Enviando...
+          </>
+        ) : (
+          <>
+            <SendIcon className="h-4 w-4" />
+            Solicitar tarjeta
+          </>
+        )}
+      </Button>
+    </div>
+  );
+};
