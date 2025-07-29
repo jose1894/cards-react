@@ -12,6 +12,7 @@ import {
   Loader2Icon
 } from 'lucide-react';
 import { type ScheduledPayment } from '@/services/ScheduledPaymentsService.tsx';
+import { CardStatusBadge, BlockedCardAlert, GracePeriodCounter, PenaltyFeeNotice } from './cardStatus';
 
 interface DashboardContentProps {
   cardsLoading: boolean;
@@ -27,6 +28,12 @@ interface DashboardContentProps {
   setShowPayConsumptionDialog: (show: boolean) => void;
   setShowPayDebtDialog: (show: boolean) => void;
   handleCardRequest: () => void;
+  isBlocked: boolean;
+  statusLevel: string;
+  daysRemaining: number;
+  formattedDueAmount: string;
+  penaltyFee?: number;
+  lateSince: string;
 }
 
 export const DashboardContent: React.FC<DashboardContentProps> = ({
@@ -43,6 +50,12 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
   setShowPayConsumptionDialog,
   setShowPayDebtDialog,
   handleCardRequest,
+  isBlocked,
+  statusLevel,
+  daysRemaining,
+  formattedDueAmount,
+  penaltyFee,
+  lateSince,
 }) => {
   if (cardsLoading) {
     return (
@@ -68,6 +81,20 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
           pendingDebt={pendingDebt}
           status={activeCard.status}
         />
+
+        {statusLevel && <CardStatusBadge status={statusLevel} />}
+        {isBlocked && (
+          <BlockedCardAlert 
+            blockedSince={lateSince} 
+            dueAmount={activeCard.due_amount} // Usar activeCard.due_amount directamente
+          />
+        )}
+        {statusLevel.includes('late_') && daysRemaining > 0 && (
+          <GracePeriodCounter endDate={activeCard.grace_period_end} />
+        )}
+        {penaltyFee && penaltyFee > 0 && (
+          <PenaltyFeeNotice penaltyFee={penaltyFee} />
+        )}
 
         {/* Tasa BCV */}
         {scheduledPayments.length > 0 && scheduledPayments[0].rate && (
@@ -171,7 +198,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
       return (
         <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
           <div className="flex items-center gap-3 bg-yellow-50 text-yellow-800 px-4 py-3 rounded-lg">
-            <ClockIcon className="h-5 w-5 text-yellow-600" />
+            <ClockIcon className="h-5 w-5" />
             <div>
               <h3 className="font-medium">Solicitud en revisión</h3>
               <p className="text-sm">Tu solicitud de tarjeta está siendo procesada</p>
@@ -192,7 +219,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
       return (
         <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
           <div className="flex items-center gap-3 bg-red-50 text-red-800 px-4 py-3 rounded-lg">
-            <AlertCircleIcon className="h-5 w-5 text-red-600" />
+            <AlertCircleIcon className="h-5 w-5" />
             <div>
               <h3 className="font-medium">Solicitud rechazada</h3>
               <p className="text-sm">{rejectedRequest.rejectionReason || 'No cumples con los requisitos'}</p>
@@ -215,7 +242,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
   return (
     <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
       <div className="flex items-center gap-3 bg-blue-50 text-blue-800 px-4 py-3 rounded-lg">
-        <InfoIcon className="h-5 w-5 text-blue-600" />
+        <InfoIcon className="h-5 w-5" />
         <div>
           <h3 className="font-medium">No tienes tarjeta de consumo</h3>
           <p className="text-sm">Solicita tu tarjeta de consumo para empezar a usarla</p>

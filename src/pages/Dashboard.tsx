@@ -4,7 +4,7 @@ import TransactionHistory from '@/components/TransactionHistory';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   ArrowDownIcon, 
-  ArrowUpIcon, 
+  ArrowUpIcon,
   Loader2Icon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import PaymentHistory from '@/components/PaymentHistory.tsx';
 import { useDashboard } from '@/hooks/useDashboard';
 import { DashboardContent } from '@/components/DashboardContent';
+import { useCardStatus } from '@/hooks/useCardStatus';
 
 const Dashboard = () => {
   const {
@@ -59,6 +60,8 @@ const Dashboard = () => {
   } = useDashboard();
 
   const isMobile = useMediaQuery('(max-width: 768px)');
+
+  const { isBlocked, statusLevel, daysRemaining, formattedDueAmount, penalty_fee, late_since } = useCardStatus(activeCard || {});
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -117,6 +120,12 @@ const Dashboard = () => {
               setShowPayConsumptionDialog={setShowPayConsumptionDialog}
               setShowPayDebtDialog={setShowPayDebtDialog}
               handleCardRequest={handleCardRequest}
+              isBlocked={isBlocked}
+              statusLevel={statusLevel}
+              daysRemaining={daysRemaining}
+              formattedDueAmount={formattedDueAmount}
+              penaltyFee={penalty_fee}
+              lateSince={late_since}
             />
             
             {!cardsLoading && (
