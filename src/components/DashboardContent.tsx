@@ -12,7 +12,7 @@ import {
   Loader2Icon
 } from 'lucide-react';
 import { type ScheduledPayment } from '@/services/ScheduledPaymentsService.tsx';
-import { CardStatusBadge, BlockedCardAlert, GracePeriodCounter, PenaltyFeeNotice } from './cardStatus';
+import { CardStatusBadge, BlockedCardAlert, GracePeriodCounter, PenaltyFeeNotice, CreditLimitReducedAlert } from './cardStatus';
 
 interface DashboardContentProps {
   cardsLoading: boolean;
@@ -80,6 +80,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
           availableCredit={availableBalance}
           pendingDebt={pendingDebt}
           status={activeCard.status}
+          card_blocked={activeCard.card_blocked}
         />
 
         {statusLevel && <CardStatusBadge status={statusLevel} />}
@@ -92,6 +93,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
         {statusLevel.includes('late_') && daysRemaining > 0 && (
           <GracePeriodCounter endDate={activeCard.grace_period_end} />
         )}
+        {statusLevel === 'late_level_2' && <CreditLimitReducedAlert />}
         {penaltyFee && penaltyFee > 0 && (
           <PenaltyFeeNotice penaltyFee={penaltyFee} />
         )}

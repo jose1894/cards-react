@@ -38,7 +38,7 @@ export const GracePeriodCounter: React.FC<GracePeriodCounterProps> = React.memo(
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="bg-blue-100 text-blue-800 p-3 rounded-lg flex items-center gap-2 mt-4 w-1/3 mx-auto"
+      className="bg-blue-100 text-blue-800 p-3 rounded-lg flex items-center gap-2 mt-4 w-full md:w-1/3 mx-1 md:mx-auto"
     >
       <Clock className="h-5 w-5" />
       <p className="text-sm">

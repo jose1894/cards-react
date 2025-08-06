@@ -257,7 +257,7 @@ const Dashboard = () => {
                   type="button"
                   onClick={handlePayConsumption}
                   disabled={!payConsumptionAmount || !payConsumptionDescription.trim() || isProcessingPayment ||
-                    !activeCard || activeCard.status !== 'active' ||
+                    !activeCard || activeCard.status !== 'active' || isBlocked ||
                     parseFloat(payConsumptionAmount) > (activeCard?.balance || 0)}
                 >
                   {isProcessingPayment ? (

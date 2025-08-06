@@ -38,7 +38,7 @@ export const CardStatusBadge: React.FC<CardStatusBadgeProps> = React.memo(({
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className={`flex items-center gap-1 px-3 py-1 rounded-lg shadow-lg text-sm font-semibold w-1/3 my-2 mx-auto ${badgeClass}`}
+      className={`flex items-center gap-1 px-3 py-1 rounded-lg shadow-lg text-sm font-semibold w-full md:w-1/3 mx-1 my-2 md:mx-auto ${badgeClass}`}
     >
       {icon}
       <span className='text-2xl font-semibold'>{text}</span>
