@@ -22,6 +22,9 @@ import PaymentHistory from '@/components/PaymentHistory.tsx';
 import { useDashboard } from '@/hooks/useDashboard';
 import { DashboardContent } from '@/components/DashboardContent';
 import { useCardStatus } from '@/hooks/useCardStatus';
+import { Card } from '@/types/Card';
+import { User } from '@/types/User';
+import { CardRequest } from '@/types/CardRequest';
 
 const Dashboard = () => {
   const {
@@ -58,7 +61,7 @@ const Dashboard = () => {
     handlePayConsumption,
     handlePayDebtDialogChange,
   } = useDashboard();
-
+  
   const isMobile = useMediaQuery('(max-width: 768px)');
 
   const { isBlocked, statusLevel, daysRemaining, formattedDueAmount, penalty_fee, late_since } = useCardStatus(activeCard || {});
@@ -115,6 +118,7 @@ const Dashboard = () => {
               pendingDebt={pendingDebt}
               requests={requests}
               isRequesting={isRequesting}
+              isPaying={isProcessingPayment}
               handlePayScheduledPayment={handlePayScheduledPayment}
               setShowExtensionDialog={setShowExtensionDialog}
               setShowPayConsumptionDialog={setShowPayConsumptionDialog}
@@ -195,6 +199,7 @@ const Dashboard = () => {
             onPayDebt={handlePayDebtSubmit}
             disabled={!activeCard || activeCard.status !== 'active'}
             isSpecificPayment={!!selectedPayment}
+            isProcessing={isProcessingPayment}
           />
           
           <Dialog open={showPayConsumptionDialog} onOpenChange={setShowPayConsumptionDialog}>

@@ -12,10 +12,12 @@ export const BlockedCardAlert: React.FC<BlockedCardAlertProps> = React.memo(({
   blockedSince,
   dueAmount
 }) => {
-  const formattedDueAmount = new Intl.NumberFormat('es-ES', {
-    style: 'currency',
-    currency: 'USD'
-  }).format(Math.abs(dueAmount));
+  const formattedBlockedSince = new Date(blockedSince).toLocaleDateString('es-ES', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC'
+  });
 
   return (
     <motion.div
@@ -28,8 +30,10 @@ export const BlockedCardAlert: React.FC<BlockedCardAlertProps> = React.memo(({
       <div>
         <p className="font-semibold">Tarjeta Bloqueada</p>
         <p className="text-sm">
-          Bloqueada desde: {new Date(blockedSince).toLocaleDateString()}.
-          Monto adeudado: <b className='text-2xl font-semibold'>{formattedDueAmount}</b>
+          Su tarjeta fue bloqueada el {formattedBlockedSince} por una deuda de ${dueAmount.toFixed(2)}.
+        </p>
+        <p className="text-xs mt-1">
+          Para desbloquearla, debe pagar el monto total de la deuda.
         </p>
       </div>
     </motion.div>

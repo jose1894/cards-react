@@ -3,20 +3,20 @@ import { motion } from 'framer-motion';
 import { DollarSign } from 'lucide-react';
 
 interface PenaltyFeeNoticeProps {
-  penaltyFee: number;
+  amount: number;
+  dueDate: string;
+  onPay?: () => void; // Optional onPay function
 }
 
 export const PenaltyFeeNotice: React.FC<PenaltyFeeNoticeProps> = React.memo(({
-  penaltyFee
+  amount,
+  dueDate,
+  onPay
 }) => {
-  if (penaltyFee <= 0) {
-    return null;
-  }
-
-  const formattedPenaltyFee = new Intl.NumberFormat('es-ES', {
+  const formattedAmount = new Intl.NumberFormat('es-ES', {
     style: 'currency',
     currency: 'USD'
-  }).format(penaltyFee);
+  }).format(amount);
 
   return (
     <motion.div
@@ -27,7 +27,8 @@ export const PenaltyFeeNotice: React.FC<PenaltyFeeNoticeProps> = React.memo(({
     >
       <DollarSign className="h-5 w-5" />
       <p className="text-sm">
-        Se ha aplicado una multa por mora de: <span className="font-semibold">{formattedPenaltyFee}</span>
+        Multa pendiente: <span className="font-semibold">{formattedAmount}</span> (Vence: {new Date(dueDate).toLocaleDateString()})
+        {onPay && <button onClick={onPay} className="ml-2 text-blue-600 underline">Pagar</button>}
       </p>
     </motion.div>
   );

@@ -2,7 +2,21 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { AlertTriangle } from 'lucide-react';
 
-export const CreditLimitReducedAlert: React.FC = React.memo(() => {
+interface CreditLimitReducedAlertProps {
+  originalLimit: number;
+  currentLimit: number;
+}
+
+export const CreditLimitReducedAlert: React.FC<CreditLimitReducedAlertProps> = React.memo(({
+  originalLimit,
+  currentLimit
+}) => {
+  const formatCurrency = (value: number) =>
+    new Intl.NumberFormat('es-ES', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(value);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: -10 }}
@@ -12,7 +26,7 @@ export const CreditLimitReducedAlert: React.FC = React.memo(() => {
     >
       <AlertTriangle className="h-5 w-5" />
       <p className="text-sm">
-        Tu límite de crédito ha sido reducido en un 50% debido a la mora.
+        Tu límite de crédito ha sido reducido de <span className="font-semibold">{formatCurrency(originalLimit)}</span> a <span className="font-semibold">{formatCurrency(currentLimit)}</span> debido a la mora.
       </p>
     </motion.div>
   );

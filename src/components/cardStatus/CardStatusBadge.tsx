@@ -1,9 +1,9 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { AlertTriangle, CircleDot, Lock } from 'lucide-react';
+import { AlertTriangle, CircleDot } from 'lucide-react';
 
 interface CardStatusBadgeProps {
-  status: string;
+  status: 'current' | 'late_level_1' | 'late_level_2' | 'cancelled' | 'blocked';
 }
 
 export const CardStatusBadge: React.FC<CardStatusBadgeProps> = React.memo(({
@@ -14,6 +14,11 @@ export const CardStatusBadge: React.FC<CardStatusBadgeProps> = React.memo(({
   let text = '';
 
   switch (status) {
+    case 'current':
+      badgeClass = 'bg-green-500 text-white';
+      icon = <CircleDot className="h-4 w-4" />;
+      text = 'Al día';
+      break;
     case 'late_level_1':
       badgeClass = 'bg-late-level-1 text-white';
       icon = <AlertTriangle className="h-4 w-4" />;
@@ -23,11 +28,6 @@ export const CardStatusBadge: React.FC<CardStatusBadgeProps> = React.memo(({
       badgeClass = 'bg-late-level-2 text-white';
       icon = <CircleDot className="h-4 w-4" />;
       text = 'Mora Nivel 2';
-      break;
-    case 'blocked':
-      badgeClass = 'bg-gray-500 text-white'; // Puedes ajustar el color si es necesario
-      icon = <Lock className="h-4 w-4" />;
-      text = 'Bloqueada';
       break;
     default:
       return null;

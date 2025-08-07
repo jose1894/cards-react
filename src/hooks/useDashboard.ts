@@ -9,6 +9,20 @@ import { PaymentService } from '@/services/Payment';
 import { ScheduledPaymentsService, type ScheduledPayment } from '@/services/ScheduledPaymentsService.tsx';
 import { PaymentRecordService, type PaymentRecord } from '@/services/PaymentRecordService.tsx';
 import { useToast } from '@/hooks/use-toast';
+import { Card } from '@/types/Card';
+import { User } from '@/types/User';
+import { CardRequest } from '@/types/CardRequest';
+
+interface Transaction {
+  id: string;
+  transaction_date: string;
+  description: string;
+  amount: number;
+  type: string;
+  category: string;
+  balanceAfter: number;
+  status: string;
+}
 
 export const useDashboard = () => {
   const { activeCard, cards, loading: cardsLoading, refreshCards } = useCard();
@@ -20,8 +34,8 @@ export const useDashboard = () => {
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [availableBalance, setAvailableBalance] = useState(0);
   const [pendingDebt, setPendingDebt] = useState(0);
-  const [transactions, setTransactions] = useState([]);
-  const [requests, setRequests] = useState(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [requests, setRequests] = useState<CardRequest[] | null>(null);
   const [isRequesting, setIsRequesting] = useState(false);
   const [scheduledPayments, setScheduledPayments] = useState<ScheduledPayment[]>([]);
   const [paymentRecords, setPaymentRecords] = useState<PaymentRecord[]>([]);

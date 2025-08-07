@@ -30,6 +30,7 @@ interface PayDebtDialogProps {
   onPayDebt: (amount: number, reference: string, description: string) => Promise<any>;
   disabled?: boolean;
   isSpecificPayment?: boolean;
+  isProcessing?: boolean;
 }
 
 const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
@@ -41,12 +42,12 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
   onPayDebt,
   disabled = false,
   isSpecificPayment = false,
+  isProcessing = false,
 }) => {
   const [amountUsd, setAmountUsd] = useState('');
   const [amountBsValue, setAmountBsValue] = useState('');
   const [reference, setReference] = useState('');
   const [description, setDescription] = useState('');
-  const [isProcessing, setIsProcessing] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -90,9 +91,6 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
   };
 
   const handlePay = async () => {
-    console.log('Handling payment with values:');
-
-
     const numericAmount = parseFloat(amountUsd);
     const pendingDebtValue = parseFloat(pendingDebt.toFixed(2));
 
@@ -106,7 +104,7 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
     if (numericAmount > pendingDebtValue) {
       toast.error({
         title: 'Monto inválido',
-        description: `El monto no puede ser mayor a la deuda de $${pendingDebtValue.toFixed(2)}.`,
+        description: `El monto no puede ser mayor a la deuda de ${pendingDebtValue.toFixed(2)}.`,
       });
       return;
     }
@@ -118,9 +116,7 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
       return;
     }
 
-    setIsProcessing(true);
     const result = await onPayDebt(numericAmount, reference, description);
-    setIsProcessing(false);
 
     if (result?.success) {
       onOpenChange(false);

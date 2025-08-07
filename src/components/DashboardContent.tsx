@@ -12,17 +12,21 @@ import {
   Loader2Icon
 } from 'lucide-react';
 import { type ScheduledPayment } from '@/services/ScheduledPaymentsService.tsx';
-import { CardStatusBadge, BlockedCardAlert, GracePeriodCounter, PenaltyFeeNotice, CreditLimitReducedAlert } from './cardStatus';
+import { CardStatusBadge, BlockedCardAlert, GracePeriodCounter, PenaltyFeeNotice, CreditLimitReducedAlert, CancelledCardAlert } from './cardStatus';
+import { Card } from '@/types/Card';
+import { User } from '@/types/User';
+import { CardRequest } from '@/types/CardRequest';
 
 interface DashboardContentProps {
   cardsLoading: boolean;
-  activeCard: any;
+  activeCard: Card | null;
   scheduledPayments: ScheduledPayment[];
-  user: any;
+  user: User | null;
   availableBalance: number;
   pendingDebt: number;
-  requests: any;
+  requests: CardRequest[];
   isRequesting: boolean;
+  isPaying: boolean;
   handlePayScheduledPayment: (payment: ScheduledPayment) => void;
   setShowExtensionDialog: (show: boolean) => void;
   setShowPayConsumptionDialog: (show: boolean) => void;
@@ -45,6 +49,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
   pendingDebt,
   requests,
   isRequesting,
+  isPaying,
   handlePayScheduledPayment,
   setShowExtensionDialog,
   setShowPayConsumptionDialog,
@@ -68,7 +73,6 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
 
   if (activeCard) {
     const unpaidPayments = scheduledPayments.filter(p => p.status !== 'paid');
-
     return (
       <>
         <CreditCard 
@@ -93,10 +97,16 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
         {statusLevel.includes('late_') && daysRemaining > 0 && (
           <GracePeriodCounter endDate={activeCard.grace_period_end} />
         )}
-        {statusLevel === 'late_level_2' && <CreditLimitReducedAlert />}
-        {penaltyFee && penaltyFee > 0 && (
-          <PenaltyFeeNotice penaltyFee={penaltyFee} />
+        {statusLevel === 'late_level_2' && (
+          <CreditLimitReducedAlert 
+            originalLimit={activeCard.credit_limit_original || 0}
+            currentLimit={activeCard.credit_limit}
+          />
         )}
+        {activeCard.status === 'cancelled' && <CancelledCardAlert />}
+        {/* {penaltyFee && penaltyFee > 0 && (
+          <PenaltyFeeNotice penaltyFee={penaltyFee} />
+        )} */}
 
         {/* Tasa BCV */}
         {scheduledPayments.length > 0 && scheduledPayments[0].rate && (
@@ -144,9 +154,16 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
                     className="w-full"
                     variant="default"
                     size="sm"
-                    disabled={payment.status === 'paid'}
+                    disabled={payment.status === 'paid' || isPaying}
                   >
-                    Pagar
+                    {isPaying ? (
+                      <>
+                        <Loader2Icon className="h-4 w-4 animate-spin mr-2" />
+                        Pagando...
+                      </>
+                    ) : (
+                      "Pagar"
+                    )}
                   </Button>
                 </div>
               </div>
@@ -171,7 +188,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
             onClick={() => setShowPayConsumptionDialog(true)}
             className="flex-1 gap-2 bg-green-600 text-white hover:bg-green-500"
             variant="outline"
-            disabled={activeCard.status !== 'active' || availableBalance <= 0}
+            disabled={activeCard.status !== 'active' || availableBalance <= 0 || isBlocked}
           >
             <BanknoteIcon className="h-4 w-4" />
             <span className="sm:inline">Pagar Consumo</span>

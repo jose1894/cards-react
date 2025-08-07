@@ -13,6 +13,7 @@ interface CreditCardProps {
   pendingDebt: number;
   status: string;
   card_blocked: boolean;
+  pending_fees?: { amount: number; due_date: string }[];
 }
 
 const CreditCard: React.FC<CreditCardProps> = ({
@@ -24,7 +25,8 @@ const CreditCard: React.FC<CreditCardProps> = ({
   availableCredit,
   pendingDebt,
   status,
-  card_blocked
+  card_blocked,
+  pending_fees
 }) => {
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('es-ES', {
@@ -33,6 +35,7 @@ const CreditCard: React.FC<CreditCardProps> = ({
     }).format(value);
 
   const formattedBalance = formatCurrency(balance);
+  const formattedCreditLimit = formatCurrency(creditLimit);
 
   return (
     <motion.div
@@ -65,6 +68,24 @@ const CreditCard: React.FC<CreditCardProps> = ({
         <div className="mt-2">
           <h3 className="font-medium">{cardHolder}</h3>
         </div>
+
+        {/* Sección de multas */}
+        {pending_fees?.length > 0 && (
+          <div className="mt-4">
+            <h3 className="text-lg font-semibold mb-2">Multas Pendientes</h3>
+            <ul className="space-y-2">
+              {pending_fees.map((fee) => (
+                <li key={fee.due_date} className="flex justify-between items-center p-2 bg-red-100 rounded-lg">
+                  <div>
+                    <p className="font-semibold text-red-800">Multa por mora</p>
+                    <p className="text-sm text-gray-600">Monto: ${fee.amount.toFixed(2)}</p>
+                    <p className="text-sm text-gray-600">Vencimiento: {new Date(fee.due_date).toLocaleDateString()}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </motion.div>
   );
