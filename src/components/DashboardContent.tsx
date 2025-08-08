@@ -94,7 +94,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
             dueAmount={activeCard.due_amount} // Usar activeCard.due_amount directamente
           />
         )}
-        {statusLevel.includes('late_') && daysRemaining > 0 && (
+        {statusLevel && statusLevel.includes('late_') && daysRemaining > 0 && (
           <GracePeriodCounter endDate={activeCard.grace_period_end} />
         )}
         {statusLevel === 'late_level_2' && (

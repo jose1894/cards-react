@@ -26,7 +26,7 @@ export const useCardStatus = (cardData: CardData) => {
       const now = new Date();
       const diffTime = Math.abs(now.getTime() - lateDate.getTime());
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      console.log('DiffDays: '+ diffDays + ', Diff time:' + diffTime + ', payment_status: ' + payment_status);
+
       if (diffDays > 6) {
         return 'late_level_2';
       }
