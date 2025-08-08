@@ -4,7 +4,7 @@ import TransactionHistory from '@/components/TransactionHistory';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   ArrowDownIcon, 
-  ArrowUpIcon, 
+  ArrowUpIcon,
   Loader2Icon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,10 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import PaymentHistory from '@/components/PaymentHistory.tsx';
 import { useDashboard } from '@/hooks/useDashboard';
 import { DashboardContent } from '@/components/DashboardContent';
+import { useCardStatus } from '@/hooks/useCardStatus';
+import { Card } from '@/types/Card';
+import { User } from '@/types/User';
+import { CardRequest } from '@/types/CardRequest';
 
 const Dashboard = () => {
   const {
@@ -57,8 +61,10 @@ const Dashboard = () => {
     handlePayConsumption,
     handlePayDebtDialogChange,
   } = useDashboard();
-
+  
   const isMobile = useMediaQuery('(max-width: 768px)');
+
+  const { isBlocked, statusLevel, daysRemaining, formattedDueAmount, penalty_fee, late_since } = useCardStatus(activeCard || {});
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -112,11 +118,18 @@ const Dashboard = () => {
               pendingDebt={pendingDebt}
               requests={requests}
               isRequesting={isRequesting}
+              isPaying={isProcessingPayment}
               handlePayScheduledPayment={handlePayScheduledPayment}
               setShowExtensionDialog={setShowExtensionDialog}
               setShowPayConsumptionDialog={setShowPayConsumptionDialog}
               setShowPayDebtDialog={setShowPayDebtDialog}
               handleCardRequest={handleCardRequest}
+              isBlocked={isBlocked}
+              statusLevel={statusLevel}
+              daysRemaining={daysRemaining}
+              formattedDueAmount={formattedDueAmount}
+              penaltyFee={penalty_fee}
+              lateSince={late_since}
             />
             
             {!cardsLoading && (
@@ -186,6 +199,7 @@ const Dashboard = () => {
             onPayDebt={handlePayDebtSubmit}
             disabled={!activeCard || activeCard.status !== 'active'}
             isSpecificPayment={!!selectedPayment}
+            isProcessing={isProcessingPayment}
           />
           
           <Dialog open={showPayConsumptionDialog} onOpenChange={setShowPayConsumptionDialog}>
@@ -248,7 +262,7 @@ const Dashboard = () => {
                   type="button"
                   onClick={handlePayConsumption}
                   disabled={!payConsumptionAmount || !payConsumptionDescription.trim() || isProcessingPayment ||
-                    !activeCard || activeCard.status !== 'active' ||
+                    !activeCard || activeCard.status !== 'active' || isBlocked ||
                     parseFloat(payConsumptionAmount) > (activeCard?.balance || 0)}
                 >
                   {isProcessingPayment ? (

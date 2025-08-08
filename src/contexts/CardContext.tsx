@@ -16,6 +16,8 @@ function mapStatus(status: number): CardStatus {
   }
 }
 
+import { Transaction } from '@/hooks/useDashboard';
+
 interface Card {
   id: string;
   card_number: string;
@@ -24,7 +26,7 @@ interface Card {
   debt: number;
   expiry_date: string;
   status: CardStatus; // Cambiado a tipo string
-  transactions: any[];
+  transactions: Transaction[];
 }
 
 interface CardContextType {

@@ -12,21 +12,32 @@ import {
   Loader2Icon
 } from 'lucide-react';
 import { type ScheduledPayment } from '@/services/ScheduledPaymentsService.tsx';
+import { CardStatusBadge, BlockedCardAlert, GracePeriodCounter, PenaltyFeeNotice, CreditLimitReducedAlert, CancelledCardAlert } from './cardStatus';
+import { Card } from '@/types/Card';
+import { User } from '@/types/User';
+import { CardRequest } from '@/types/CardRequest';
 
 interface DashboardContentProps {
   cardsLoading: boolean;
-  activeCard: any;
+  activeCard: Card | null;
   scheduledPayments: ScheduledPayment[];
-  user: any;
+  user: User | null;
   availableBalance: number;
   pendingDebt: number;
-  requests: any;
+  requests: CardRequest[];
   isRequesting: boolean;
+  isPaying: boolean;
   handlePayScheduledPayment: (payment: ScheduledPayment) => void;
   setShowExtensionDialog: (show: boolean) => void;
   setShowPayConsumptionDialog: (show: boolean) => void;
   setShowPayDebtDialog: (show: boolean) => void;
   handleCardRequest: () => void;
+  isBlocked: boolean;
+  statusLevel: string;
+  daysRemaining: number;
+  formattedDueAmount: string;
+  penaltyFee?: number;
+  lateSince: string;
 }
 
 export const DashboardContent: React.FC<DashboardContentProps> = ({
@@ -38,11 +49,18 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
   pendingDebt,
   requests,
   isRequesting,
+  isPaying,
   handlePayScheduledPayment,
   setShowExtensionDialog,
   setShowPayConsumptionDialog,
   setShowPayDebtDialog,
   handleCardRequest,
+  isBlocked,
+  statusLevel,
+  daysRemaining,
+  formattedDueAmount,
+  penaltyFee,
+  lateSince,
 }) => {
   if (cardsLoading) {
     return (
@@ -55,7 +73,6 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
 
   if (activeCard) {
     const unpaidPayments = scheduledPayments.filter(p => p.status !== 'paid');
-
     return (
       <>
         <CreditCard 
@@ -67,7 +84,29 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
           availableCredit={availableBalance}
           pendingDebt={pendingDebt}
           status={activeCard.status}
+          card_blocked={activeCard.card_blocked}
         />
+
+        {statusLevel && <CardStatusBadge status={statusLevel} />}
+        {isBlocked && (
+          <BlockedCardAlert 
+            blockedSince={lateSince} 
+            dueAmount={activeCard.due_amount} // Usar activeCard.due_amount directamente
+          />
+        )}
+        {statusLevel.includes('late_') && daysRemaining > 0 && (
+          <GracePeriodCounter endDate={activeCard.grace_period_end} />
+        )}
+        {statusLevel === 'late_level_2' && (
+          <CreditLimitReducedAlert 
+            originalLimit={activeCard.credit_limit_original || 0}
+            currentLimit={activeCard.credit_limit}
+          />
+        )}
+        {activeCard.status === 'cancelled' && <CancelledCardAlert />}
+        {/* {penaltyFee && penaltyFee > 0 && (
+          <PenaltyFeeNotice penaltyFee={penaltyFee} />
+        )} */}
 
         {/* Tasa BCV */}
         {scheduledPayments.length > 0 && scheduledPayments[0].rate && (
@@ -115,9 +154,16 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
                     className="w-full"
                     variant="default"
                     size="sm"
-                    disabled={payment.status === 'paid'}
+                    disabled={payment.status === 'paid' || isPaying}
                   >
-                    Pagar
+                    {isPaying ? (
+                      <>
+                        <Loader2Icon className="h-4 w-4 animate-spin mr-2" />
+                        Pagando...
+                      </>
+                    ) : (
+                      "Pagar"
+                    )}
                   </Button>
                 </div>
               </div>
@@ -142,7 +188,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
             onClick={() => setShowPayConsumptionDialog(true)}
             className="flex-1 gap-2 bg-green-600 text-white hover:bg-green-500"
             variant="outline"
-            disabled={activeCard.status !== 'active' || availableBalance <= 0}
+            disabled={activeCard.status !== 'active' || availableBalance <= 0 || isBlocked}
           >
             <BanknoteIcon className="h-4 w-4" />
             <span className="sm:inline">Pagar Consumo</span>
@@ -171,7 +217,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
       return (
         <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
           <div className="flex items-center gap-3 bg-yellow-50 text-yellow-800 px-4 py-3 rounded-lg">
-            <ClockIcon className="h-5 w-5 text-yellow-600" />
+            <ClockIcon className="h-5 w-5" />
             <div>
               <h3 className="font-medium">Solicitud en revisión</h3>
               <p className="text-sm">Tu solicitud de tarjeta está siendo procesada</p>
@@ -192,7 +238,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
       return (
         <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
           <div className="flex items-center gap-3 bg-red-50 text-red-800 px-4 py-3 rounded-lg">
-            <AlertCircleIcon className="h-5 w-5 text-red-600" />
+            <AlertCircleIcon className="h-5 w-5" />
             <div>
               <h3 className="font-medium">Solicitud rechazada</h3>
               <p className="text-sm">{rejectedRequest.rejectionReason || 'No cumples con los requisitos'}</p>
@@ -215,7 +261,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
   return (
     <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
       <div className="flex items-center gap-3 bg-blue-50 text-blue-800 px-4 py-3 rounded-lg">
-        <InfoIcon className="h-5 w-5 text-blue-600" />
+        <InfoIcon className="h-5 w-5" />
         <div>
           <h3 className="font-medium">No tienes tarjeta de consumo</h3>
           <p className="text-sm">Solicita tu tarjeta de consumo para empezar a usarla</p>
