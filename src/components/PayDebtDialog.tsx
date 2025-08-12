@@ -30,7 +30,6 @@ interface PayDebtDialogProps {
   onPayDebt: (amount: number, reference: string, description: string) => Promise<any>;
   disabled?: boolean;
   isSpecificPayment?: boolean;
-  isProcessing?: boolean;
 }
 
 const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
@@ -42,12 +41,12 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
   onPayDebt,
   disabled = false,
   isSpecificPayment = false,
-  isProcessing = false,
 }) => {
   const [amountUsd, setAmountUsd] = useState('');
   const [amountBsValue, setAmountBsValue] = useState('');
   const [reference, setReference] = useState('');
   const [description, setDescription] = useState('');
+  const [isProcessing, setIsProcessing] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -91,6 +90,9 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
   };
 
   const handlePay = async () => {
+    console.log('Handling payment with values:');
+
+
     const numericAmount = parseFloat(amountUsd);
     const pendingDebtValue = parseFloat(pendingDebt.toFixed(2));
 
@@ -104,7 +106,7 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
     if (numericAmount > pendingDebtValue) {
       toast.error({
         title: 'Monto inválido',
-        description: `El monto no puede ser mayor a la deuda de ${pendingDebtValue.toFixed(2)}.`,
+        description: `El monto no puede ser mayor a la deuda de $${pendingDebtValue.toFixed(2)}.`,
       });
       return;
     }
@@ -116,7 +118,9 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
       return;
     }
 
+    setIsProcessing(true);
     const result = await onPayDebt(numericAmount, reference, description);
+    setIsProcessing(false);
 
     if (result?.success) {
       onOpenChange(false);
@@ -188,7 +192,20 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
               <AccordionContent>
                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col sm:flex-row items-center gap-4 border border-gray-200 dark:border-gray-700">
                   <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/4/4a/Banco_de_Venezuela_logo.png"
+                    src="https://upload.wikimedia.org/wikipedia/commons/d/da/BancoDigitaldelosTrabajadores.png"
+                    alt="Banco Digital de los Trabajadores"
+                    className="w-20 h-10 object-contain"
+                  />
+                  <div className="flex flex-col">
+                    <span className="font-bold text-gray-900 dark:text-white">Banco Digital de los Trabajadores</span>
+                    <span className="text-sm text-gray-700 dark:text-gray-300">Cuenta Corriente: <b>0175 0545 9300 7754 3205</b></span>
+                    <span className="text-sm text-gray-700 dark:text-gray-300">Titular: <b>Distribuidora del Centro C.A</b></span>
+                    <span className="text-sm text-gray-700 dark:text-gray-300">RIF: <b>J-50403298-0</b></span>
+                  </div>
+                </div>
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col sm:flex-row items-center gap-4 border border-gray-200 dark:border-gray-700">
+                  <img
+                    src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Banco_de_Venezuela_logo.svg/1280px-Banco_de_Venezuela_logo.svg.png"
                     alt="Banco de Venezuela"
                     className="w-20 h-10 object-contain"
                   />
@@ -199,19 +216,7 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
                     <span className="text-sm text-gray-700 dark:text-gray-300">RIF: <b>J-50403298-0</b></span>
                   </div>
                 </div>
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col sm:flex-row items-center gap-4 border border-gray-200 dark:border-gray-700 mt-4">
-                  <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/4/4a/Banco_de_Venezuela_logo.png"
-                    alt="Banco Provincial"
-                    className="w-20 h-10 object-contain"
-                  />
-                  <div className="flex flex-col">
-                    <span className="font-bold text-gray-900 dark:text-white">Banco Provincial</span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Cuenta Corriente: <b>0108-0066-80-0100522462</b></span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Titular: <b>Comercializadora y Distribuidora del Centro  R&S C.A</b></span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">RIF: <b>J-50403298-0</b></span>
-                  </div>
-                </div>
+
               </AccordionContent>
             </AccordionItem>
             <AccordionItem value="pago-movil">
@@ -221,43 +226,15 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
               <AccordionContent>
                 <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col sm:flex-row items-center gap-4 gap-2 border border-gray-200 dark:border-gray-700">
                   <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/4/4a/Banco_de_Venezuela_logo.png"
-                    alt="Banco de Venezuela"
+                    src="https://upload.wikimedia.org/wikipedia/commons/d/da/BancoDigitaldelosTrabajadores.png"
+                    alt="Banco Digital de los Trabajadores"
                     className="w-20 h-10 object-contain"
                   />
                   <div className='flex flex-col'>
-                    <span className="font-bold text-gray-900 dark:text-white">Banco de Venezuela 0102</span>
+                    <span className="font-bold text-gray-900 dark:text-white">Bco. Digital de los trabajadores 0175</span>
                     <span className="text-sm text-gray-700 dark:text-gray-300">Rif: <b>J-50403298-0</b></span>
                     <span className="text-sm text-gray-700 dark:text-gray-300">Distribuidora y Comercializadora del Centro RYS CA</span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Nro Telf: <b>0424-5422889</b></span>
-                  </div>
-                </div>
-
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col sm:flex-row items-center gap-4 gap-2 border border-gray-200 dark:border-gray-700 mt-4">
-                  <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/4/4a/Banco_de_Venezuela_logo.png"
-                    alt="Banco Provincial"
-                    className="w-20 h-10 object-contain"
-                  />
-                  <div className='flex flex-col'>
-                    <span className="font-bold text-gray-900 dark:text-white">Banco Provincial 0108</span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Rif: <b>J-50652181-4</b></span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Automercados del Centro RYS CA</span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Nro Telf: <b>0412-6735410</b></span>
-                  </div>
-                </div>
-
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col sm:flex-row items-center gap-4 gap-2 border border-gray-200 dark:border-gray-700 mt-4">
-                  <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/4/4a/Banco_de_Venezuela_logo.png"
-                    alt="Banesco"
-                    className="w-20 h-10 object-contain"
-                  />
-                  <div className='flex flex-col'>
-                    <span className="font-bold text-gray-900 dark:text-white">Banesco</span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Rif: <b>J-40936990-0</b></span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">BOGO</span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Nro Telf: <b>0412-7666700</b></span>
+                    <span className="text-sm text-gray-700 dark:text-gray-300">Nro Telf: <b>0412-7667700</b></span>
                   </div>
                 </div>
               </AccordionContent>
