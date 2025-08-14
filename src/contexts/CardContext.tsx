@@ -27,6 +27,7 @@ interface Card {
   expiry_date: string;
   status: CardStatus; // Cambiado a tipo string
   transactions: Transaction[];
+  card_blocked: boolean;
 }
 
 interface CardContextType {

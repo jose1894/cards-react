@@ -56,7 +56,7 @@ const HomePage = () => {
   }, []);
 
   const handleBuyProduct = async (product: Product) => {
-    if (!activeCard || activeCard.status !== 'active') {
+    if (!activeCard || activeCard.status !== 'active' || !activeCard.card_blocked) {
       toast.error({
         title: 'Tarjeta no disponible',
         description: 'No tienes una tarjeta activa para realizar compras'
@@ -184,12 +184,12 @@ const HomePage = () => {
                           onClick={() => handleBuyProduct(product)}
                           className={cn(
                             "bg-red-600 hover:bg-red-800 text-white font-bold py-2 px-4 border border-2 border-white rounded-lg transition-colors duration-300",
-                            (!activeCard || activeCard.status !== 'active' || product.price > activeCard.balance) && 
+                            (!activeCard || activeCard.status !== 'active' || !activeCard.card_blocked || product.price > activeCard.balance) && 
                             "opacity-50 cursor-not-allowed"
                           )}
-                          disabled={!activeCard || activeCard.status !== 'active' || product.price > activeCard.balance}
+                          disabled={!activeCard || activeCard.status !== 'active' || activeCard.card_blocked || product.price > activeCard.balance}
                         >
-                            {!activeCard || activeCard.status !== 'active' 
+                            {!activeCard || activeCard.status !== 'active' || !activeCard.card_blocked 
                             ? 'Tarjeta inactiva' 
                             : product.price > activeCard.balance 
                                 ? 'Saldo insuficiente'
