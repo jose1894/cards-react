@@ -234,7 +234,7 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
                     <span className="font-bold text-gray-900 dark:text-white">Bco. Digital de los trabajadores 0175</span>
                     <span className="text-sm text-gray-700 dark:text-gray-300">Rif: <b>J-50403298-0</b></span>
                     <span className="text-sm text-gray-700 dark:text-gray-300">Distribuidora y Comercializadora del Centro RYS CA</span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Nro Telf: <b>0412-7667700</b></span>
+                    <span className="text-sm text-gray-700 dark:text-gray-300">Nro Telf: <b>0412-7666700</b></span>
                   </div>
                 </div>
               </AccordionContent>
