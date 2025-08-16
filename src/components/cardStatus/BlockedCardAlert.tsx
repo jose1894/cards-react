@@ -33,7 +33,7 @@ export const BlockedCardAlert: React.FC<BlockedCardAlertProps> = React.memo(({
           Su tarjeta fue bloqueada el {formattedBlockedSince} por una deuda de ${dueAmount.toFixed(2)}.
         </p>
         <p className="text-xs mt-1">
-          Para desbloquearla, debe pagar el monto total de la deuda.
+          Para desbloquearla, debe pagar las cuotas atrasadas.
         </p>
       </div>
     </motion.div>
