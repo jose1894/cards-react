@@ -62,6 +62,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
   penaltyFee,
   lateSince,
 }) => {
+
   if (cardsLoading) {
     return (
       <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">

@@ -121,6 +121,63 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  const logout = useCallback(() => {
+    localStorage.removeItem('user');
+    localStorage.removeItem('token');
+    localStorage.removeItem('emailVerified');
+    setUser(null);
+    setEmailVerifiedState(false);
+    toast.success({
+      title: 'Sesión cerrada',
+      description: 'Has cerrado sesión correctamente.',
+    });
+    navigate('/login');
+  }, [navigate, toast]);
+
+  useEffect(() => {
+    let logoutTimer: NodeJS.Timeout;
+
+    const resetTimer = () => {
+      clearTimeout(logoutTimer);
+      logoutTimer = setTimeout(() => {
+        // Solo cerrar sesión si hay un usuario autenticado
+        if (localStorage.getItem('user')) {
+          logout();
+          toast.error({
+            title: 'Sesión Expirada',
+            description: 'Tu sesión ha expirado por inactividad.',
+          });
+        }
+      }, 3 * 60 * 1000); // 3 minutos
+    };
+
+    const activityEvents: (keyof WindowEventMap)[] = ['mousemove', 'keydown', 'scroll', 'click'];
+
+    const setupActivityListeners = () => {
+      activityEvents.forEach(event => {
+        window.addEventListener(event, resetTimer);
+      });
+    };
+
+    const cleanupActivityListeners = () => {
+      activityEvents.forEach(event => {
+        window.removeEventListener(event, resetTimer);
+      });
+    };
+
+    // Iniciar el temporizador y los listeners solo si hay un usuario
+    if (user) {
+      resetTimer();
+      setupActivityListeners();
+    }
+
+    // Limpieza al desmontar el componente o cuando el usuario cambia
+    return () => {
+      clearTimeout(logoutTimer);
+      cleanupActivityListeners();
+    };
+  }, [user, logout, toast]);
+
   // Effect para manejar la navegación cuando el usuario cambia
   useEffect(() => {
     if (user) {      // Si se fuerza el cambio de contraseña y no estamos ya en la página de reset
@@ -258,18 +315,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('user');
-    localStorage.removeItem('token');
-    localStorage.removeItem('emailVerified');
-    setUser(null);
-    setEmailVerifiedState(false);
-    toast.success({
-      title: 'Sesión cerrada',
-      description: 'Has cerrado sesión correctamente.',
-    });
-    navigate('/login');
-  };
+  
 
   const sendResetLink = async (email) => {
     const response = await axiosInstance.post('/forgot-password', { email });

@@ -28,6 +28,7 @@ export const RequestCard = () => {
 
   const getRequests = async () => {
     try {
+      console.log('Obteniendo solicitudes')
       const response = await axiosInstance.get('auth/requests');
       return response.data.requests || [];
     } catch (error) {
