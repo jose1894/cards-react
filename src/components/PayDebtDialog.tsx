@@ -89,6 +89,10 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
     }
   };
 
+  const handlePayButtonAbility = () => {
+    return disabled || isProcessing || !amountUsd || !reference;
+  }
+
   const handlePay = async () => {
     console.log('Handling payment with values:');
 
@@ -241,10 +245,9 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
             </AccordionItem>
           </Accordion>
         </div>
-
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isProcessing}>Cancelar</Button>
-          <Button onClick={handlePay} disabled={disabled || isProcessing || !amountUsd || !reference}>
+          <Button onClick={handlePay} disabled={handlePayButtonAbility()}>
             {isProcessing && <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />}
             {isProcessing ? 'Procesando...' : 'Confirmar Pago'}
           </Button>

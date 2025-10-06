@@ -188,7 +188,6 @@ const Dashboard = () => {
             onRequestExtension={handleRequestExtension}
             disabled={!activeCard || activeCard.status !== 'active'}
           />
-          
           <PayDebtDialog 
             open={showPayDebtDialog} 
             onOpenChange={handlePayDebtDialogChange}
@@ -197,7 +196,8 @@ const Dashboard = () => {
             amountBs={selectedPayment?.amount_bs ? Math.abs(selectedPayment.amount_bs) : undefined}
             availableBalance={availableBalance}
             onPayDebt={handlePayDebtSubmit}
-            disabled={!activeCard || activeCard.status !== 'active'}
+            // disabled={!activeCard || activeCard.status !== 'active'}
+            disabled={false}
             isSpecificPayment={!!selectedPayment}
             isProcessing={isProcessingPayment}
           />
@@ -216,17 +216,28 @@ const Dashboard = () => {
                   <Label htmlFor="amount" className="text-right">
                     Monto ($)
                   </Label>
-                  <Input
-                    id="amount"
-                    type="number"
-                    value={payConsumptionAmount}
-                    onChange={(e) => setPayConsumptionAmount(e.target.value)}
-                    className="col-span-3"
-                    placeholder="Ej: 500.00"
-                    min="0"
-                    step="0.01"
-                    disabled={isProcessingPayment}
-                  />
+                  <div className="col-span-3">
+                    <Input
+                      id="amount"
+                      type="number"
+                      value={payConsumptionAmount}
+                      onChange={(e) => setPayConsumptionAmount(e.target.value)}
+                      className="w-full"
+                      placeholder="Ej: 500.00"
+                      min="0"
+                      step="0.01"
+                      disabled={isProcessingPayment}
+                    />
+                    {payConsumptionAmount && parseFloat(payConsumptionAmount) < 10 ? (
+                      <p className="text-red-500 text-sm mt-1">
+                        El monto a pagar no puede ser menor a $10.
+                      </p>
+                    ) : activeCard && parseFloat(payConsumptionAmount) > activeCard.balance && (
+                      <p className="text-red-500 text-sm mt-1">
+                        Advertencia: El monto excede tu saldo disponible.
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <div className="grid grid-cols-4 items-center gap-4">
                   <Label htmlFor="description" className="text-right">
@@ -243,11 +254,6 @@ const Dashboard = () => {
                     disabled={isProcessingPayment}
                   />
                 </div>
-                {activeCard && parseFloat(payConsumptionAmount) > activeCard.balance && (
-                  <div className="text-red-500 text-sm mt-2">
-                    Advertencia: El monto excede tu saldo disponible
-                  </div>
-                )}
               </div>
               <DialogFooter>
                 <Button 
@@ -263,7 +269,7 @@ const Dashboard = () => {
                   onClick={handlePayConsumption}
                   disabled={!payConsumptionAmount || !payConsumptionDescription.trim() || isProcessingPayment ||
                     !activeCard || activeCard.status !== 'active' || isBlocked ||
-                    parseFloat(payConsumptionAmount) > (activeCard?.balance || 0)}
+                    parseFloat(payConsumptionAmount) > (activeCard?.balance || 0) || parseFloat(payConsumptionAmount) < 10}
                 >
                   {isProcessingPayment ? (
                     <>

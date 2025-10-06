@@ -192,7 +192,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
             disabled={activeCard.status !== 'active' || availableBalance <= 0 || isBlocked}
           >
             <BanknoteIcon className="h-4 w-4" />
-            <span className="sm:inline">Pagar Consumo</span>
+            <span className="sm:inline">Generar Consumo</span>
           </Button>
           <Button 
             onClick={() => setShowPayDebtDialog(true)}
