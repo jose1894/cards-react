@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { AlertCircle } from 'lucide-react';
-import '@/components/cardStatus/blocked-card-pattern.css';
+import '@/features/cards/components/cardStatus/blocked-card-pattern.css';
 
 interface BlockedCardAlertProps {
   blockedSince: string;
