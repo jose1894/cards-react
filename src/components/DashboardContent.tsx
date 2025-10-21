@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import CreditCard from '@/components/CreditCard';
+import CreditCard from '@/features/cards/components/CreditCard';
 import { Button } from '@/components/ui/button';
 import { 
   BanknoteIcon, 
@@ -12,7 +12,7 @@ import {
   Loader2Icon
 } from 'lucide-react';
 import { type ScheduledPayment } from '@/services/ScheduledPaymentsService.tsx';
-import { CardStatusBadge, BlockedCardAlert, GracePeriodCounter, PenaltyFeeNotice, CreditLimitReducedAlert, CancelledCardAlert } from './cardStatus';
+import { CardStatusBadge, BlockedCardAlert, GracePeriodCounter, PenaltyFeeNotice, CreditLimitReducedAlert, CancelledCardAlert } from '@/features/cards/components/cardStatus';
 import { Card } from '@/types/Card';
 import { User } from '@/types/User';
 import { CardRequest } from '@/types/CardRequest';

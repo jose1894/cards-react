@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import CreditCard from '@/components/CreditCard';
+import CreditCard from '@/features/cards/components/CreditCard';
 import TransactionHistory from '@/components/TransactionHistory';
 import { cardData, transactionData } from '@/lib/data';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
