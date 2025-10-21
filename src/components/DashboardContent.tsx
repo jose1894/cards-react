@@ -21,6 +21,7 @@ interface DashboardContentProps {
   cardsLoading: boolean;
   activeCard: Card | null;
   scheduledPayments: ScheduledPayment[];
+  paymentRecords: any[];
   user: User | null;
   availableBalance: number;
   pendingDebt: number;
@@ -44,6 +45,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
   cardsLoading,
   activeCard,
   scheduledPayments,
+  paymentRecords,
   user,
   availableBalance,
   pendingDebt,
@@ -155,7 +157,15 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
                     className="w-full"
                     variant="default"
                     size="sm"
-                    disabled={payment.status === 'paid' || isPaying}
+                    disabled={
+                      payment.status === 'paid' ||
+                      isPaying ||
+                      paymentRecords.some(
+                        record =>
+                          (record.scheduled_payment_id === payment.id || record.scheduledPaymentId === payment.id) &&
+                          record.status === 'pending'
+                      )
+                    }
                   >
                     {isPaying ? (
                       <>

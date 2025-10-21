@@ -122,9 +122,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const logout = useCallback(() => {
-    localStorage.removeItem('user');
-    localStorage.removeItem('token');
-    localStorage.removeItem('emailVerified');
+    // Limpiar localStorage y sessionStorage completamente
+    localStorage.clear();
+    sessionStorage.clear();
+    // Limpiar cache de la app si existe
+    if ('caches' in window) {
+      caches.keys().then(function(names) {
+        for (let name of names) caches.delete(name);
+      });
+    }
     setUser(null);
     setEmailVerifiedState(false);
     toast.success({

@@ -109,10 +109,11 @@ const Dashboard = () => {
               <p className="text-sm text-gray-600">Gestiona tu tarjeta de consumo y movimientos</p>
             </motion.div>
 
-            <DashboardContent
+            <DashboardContent 
               cardsLoading={cardsLoading}
               activeCard={activeCard}
               scheduledPayments={scheduledPayments}
+              paymentRecords={paymentRecords}
               user={user}
               availableBalance={availableBalance}
               pendingDebt={pendingDebt}
