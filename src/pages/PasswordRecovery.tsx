@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { MailIcon, ArrowLeftIcon } from 'lucide-react';
 import ThemeBackground from '@/components/ThemeBackground';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/useAuth';
 
 const PasswordRecovery = () => {
   const [email, setEmail] = useState('');

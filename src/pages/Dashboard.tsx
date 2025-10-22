@@ -1,6 +1,5 @@
-import React from 'react';
 import { motion } from 'framer-motion';
-import TransactionHistory from '@/components/TransactionHistory';
+import { TransactionHistory, PaymentHistory } from '@/features/cards/components';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   ArrowDownIcon, 
@@ -18,13 +17,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import PaymentHistory from '@/components/PaymentHistory.tsx';
+// PaymentHistory imported above from feature barrel
 import { useDashboard } from '@/hooks/useDashboard';
 import { DashboardContent } from '@/components/DashboardContent';
 import { useCardStatus } from '@/hooks/useCardStatus';
-import { Card } from '@/types/Card';
-import { User } from '@/types/User';
-import { CardRequest } from '@/types/CardRequest';
 
 const Dashboard = () => {
   const {
@@ -64,7 +60,21 @@ const Dashboard = () => {
   
   const isMobile = useMediaQuery('(max-width: 768px)');
 
-  const { isBlocked, statusLevel, daysRemaining, formattedDueAmount, penalty_fee, late_since } = useCardStatus(activeCard || {});
+  const cardData = activeCard ? {
+    payment_status: activeCard.status,
+    card_blocked: activeCard.card_blocked,
+    due_amount: activeCard.due_amount || 0,
+    grace_period_end: activeCard.grace_period_end || '',
+    late_since: ''
+  } : {
+    payment_status: 'inactive',
+    card_blocked: false,
+    due_amount: 0,
+    grace_period_end: '',
+    late_since: ''
+  };
+
+  const { isBlocked, statusLevel, daysRemaining, formattedDueAmount, penalty_fee, late_since } = useCardStatus(cardData);
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -187,7 +197,6 @@ const Dashboard = () => {
             creditLimit={activeCard?.credit_limit || 0}
             availableCredit={availableBalance}
             onRequestExtension={handleRequestExtension}
-            disabled={!activeCard || activeCard.status !== 'active'}
           />
           <PayDebtDialog 
             open={showPayDebtDialog} 

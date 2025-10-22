@@ -1,6 +1,6 @@
-export * from './BlockedCardAlert';
-export * from './CardStatusBadge';
-export * from './GracePeriodCounter';
-export * from './PenaltyFeeNotice';
-export * from './CreditLimitReducedAlert';
-export * from './CancelledCardAlert';
+export { BlockedCardAlert } from './BlockedCardAlert';
+export { CardStatusBadge } from './CardStatusBadge';
+export { GracePeriodCounter } from './GracePeriodCounter';
+export { PenaltyFeeNotice } from './PenaltyFeeNotice';
+export { CreditLimitReducedAlert } from './CreditLimitReducedAlert';
+export { CancelledCardAlert } from './CancelledCardAlert';

@@ -1,0 +1,105 @@
+import axiosInstance from '@/config/axiosInstance';
+import { useToast } from '@/hooks/use-toast';
+import { useCallback } from 'react';
+
+export interface ScheduledPayment {
+  id: number;
+  card_id: number;
+  transaction_id: string;
+  amount: number;
+  remaining_amount: number;
+  paid_amount: number;
+  amount_bs?: number;
+  rate?: number;
+  due_date: string;
+  paid_date: string | null;
+  status: 'late' | 'paid' | 'pending';
+  installment: string;
+  payment_method: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const useScheduledPaymentsService = () => {
+  const { toast } = useToast();
+  const endpoint = '/auth/scheduled-payments';
+
+  const getScheduledPayments = useCallback(async (): Promise<ScheduledPayment[]> => {
+    try {
+      const response = await axiosInstance.get(endpoint, { params: { all: true } });
+      return response.data || [];
+    } catch (error: any) {
+      toast.error({
+        title: 'Error al obtener pagos programados',
+        description: error.response?.data?.message || 'No se pudieron cargar los pagos programados.',
+      });
+      return [];
+    }
+  }, [endpoint, toast]);
+
+  const createScheduledPayment = useCallback(async (data: Record<string, unknown>) => {
+    try {
+      const response = await axiosInstance.post(endpoint, data);
+      toast.success({ title: 'Pago programado creado', description: 'El nuevo pago programado se ha creado correctamente.' });
+      return { success: true, payment: response.data.data };
+    } catch (error: unknown) {
+      const message = error.response?.data?.message || 'No se pudo crear el pago programado.';
+      toast.error({ title: 'Error al crear pago programado', description: message });
+      return { success: false, message, errors: error.response?.data?.errors };
+    }
+  }, [endpoint, toast]);
+
+  const updateScheduledPayment = useCallback(async (id: number, data: Record<string, unknown>) => {
+    try {
+      const response = await axiosInstance.put(`${endpoint}/${id}`, data);
+      toast.success({ title: 'Pago programado actualizado', description: 'El pago programado se ha actualizado correctamente.' });
+      return { success: true, payment: response.data.data };
+    } catch (error: unknown) {
+      const maybe = error as Record<string, unknown>;
+      const response = maybe['response'] as Record<string, unknown> | undefined;
+      const data = response?.['data'] as Record<string, unknown> | undefined;
+      const message = data?.['message'] as string | undefined || 'No se pudo actualizar el pago programado.';
+      toast.error({ title: 'Error al actualizar pago programado', description: message });
+      return { success: false, message, errors: data?.['errors'] };
+    }
+  }, [endpoint, toast]);
+
+  const deleteScheduledPayment = useCallback(async (id: number) => {
+    try {
+      await axiosInstance.delete(`${endpoint}/${id}`);
+      toast.success({ title: 'Pago programado eliminado', description: 'El pago programado se ha eliminado correctamente.' });
+      return { success: true };
+    } catch (error: unknown) {
+      const maybe = error as Record<string, unknown>;
+      const response = maybe['response'] as Record<string, unknown> | undefined;
+      const data = response?.['data'] as Record<string, unknown> | undefined;
+      const message = data?.['message'] as string | undefined || 'No se pudo eliminar el pago programado.';
+      toast.error({ title: 'Error al eliminar pago programado', description: message });
+      return { success: false, message };
+    }
+  }, [endpoint, toast]);
+
+  const payScheduledPayment = useCallback(async (id: number, data: Record<string, unknown>) => {
+    try {
+      const response = await axiosInstance.post(`${endpoint}/${id}/pay`, data);
+      toast.success({ title: 'Pago de cuota procesado', description: 'El pago de la cuota se ha registrado y está en revisión.' });
+      return { success: true, data: response.data.data };
+    } catch (error: unknown) {
+      const maybe = error as Record<string, unknown>;
+      const response = maybe['response'] as Record<string, unknown> | undefined;
+      const data = response?.['data'] as Record<string, unknown> | undefined;
+      const message = data?.['message'] as string | undefined || 'No se pudo procesar el pago de la cuota.';
+      toast.error({ title: 'Error al pagar cuota', description: message });
+      return { success: false, message, errors: data?.['errors'] };
+    }
+  }, [endpoint, toast]);
+
+  return {
+    getScheduledPayments,
+    createScheduledPayment,
+    updateScheduledPayment,
+    deleteScheduledPayment,
+    payScheduledPayment,
+  };
+};

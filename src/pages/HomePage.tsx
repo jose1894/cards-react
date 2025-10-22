@@ -5,10 +5,10 @@ import { motion } from 'framer-motion';
 import Navbar from '@/components/Navbar'; // Importar el nuevo Navbar
 import { HOST_URL } from '@/config/config';
 import Swal from 'sweetalert2';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/useAuth';
 import { PaymentService } from '@/services/Payment';
 import { useToast } from '@/hooks/use-toast';
-import { useCard } from '@/contexts/CardContext';
+import { useCard } from '@/contexts/useCard';
 import { cn } from '@/lib/utils';
 
 interface Product {

@@ -1,42 +1,54 @@
 ## Instrucciones rápidas para agentes de IA (mindful-wallet-display)
+## Instrucciones rápidas para agentes de IA (mindful-wallet-display)
 
-Breve: este repo es una SPA React + Vite + TypeScript que usa hooks y contextos para manejar estado global, servicios para llamadas API y componentes reutilizables (shadcn-ui + Tailwind). Aquí están los puntos clave para ser productivo rápidamente.
+Breve: este repo es una SPA React + Vite + TypeScript. Usa React Context + custom hooks para estado y servicios HTTP con una instancia central de Axios. UI: Tailwind + shadcn-ui wrappers.
 
-- Arquitectura y flujos
-  - Entradas principales: `src/pages/*` (p. ej. `Dashboard.tsx`, `Index.tsx`) compone la UI. `Dashboard` usa `useDashboard` para orquestar datos.
-  - State global: `src/contexts/` proporciona `AuthContext`, `CardContext`, `SidebarContext`. Use `useAuth()` y `useCard()` para obtener usuario y tarjetas.
-  - Servicios HTTP: `src/services/*` contienen funciones que llaman la API mediante `axiosInstance` (p. ej. `ScheduledPaymentsService.tsx`, `PaymentRecordService.tsx`). Estos devuelven datos y manejan `toast` en errores.
-  - Hooks clave: `src/hooks/useDashboard.ts` (carga payments, paymentRecords y coordina acciones de pago), `use-card-status` y `use-toast`.
+1) Arquitectura y flujos clave
+- Pages (entrada): `src/pages/*` (ej. `Dashboard.tsx`, `Index.tsx`). `Dashboard` orquesta datos mediante `useDashboard`.
+- Contexts globales: `src/contexts/` — `AuthContext`, `CardContext`, `SidebarContext`. Usa `useAuth()` y `useCard()` para acceder a usuario/tarjeta.
+- Servicios HTTP: `src/services/*` (axiosInstance en `src/config/axiosInstance.ts`). Servicios exportan tipos e interfaces (p. ej. `PaymentRecord` en `PaymentRecordService.tsx`).
+- Hooks importantes: `src/hooks/useDashboard.ts`, `src/hooks/usePaymentRecordService.ts`, `src/hooks/useScheduledPaymentsService.ts`, `src/hooks/useToast.ts`, `src/hooks/useCardStatus.ts`.
 
-- Convenciones del proyecto
-  - Rutas de import: se usa alias `@/` (ej. `@/services/...`) - respétalo al agregar nuevos módulos.
-  - Tipos: los servicios exportan interfaces (p. ej. `ScheduledPayment` en `ScheduledPaymentsService.tsx`) y las props de componentes usan esos tipos.
-  - UI: componentes de `src/components/ui/*` (shadcn) y utilidades Tailwind. Prefiere clases utilitarias y componentes existentes para mantener consistencia.
+2) Convenciones del proyecto
+- Alias de import: `@/` (mantener). No cambies paths sin actualizar imports.
+- Tipos: centralizar o re-exportar desde `src/types/` cuando cambias shapes de API.
+- Barrels: se prefieren `index.ts` re-exportadores en features/services para imports limpios.
 
-- Comportamientos observables y patrones importantes
-  - Fechas: se normalizan manualmente para evitar desfases por zona horaria (p. ej. en `DashboardContent.tsx` se suma un offset). Evita usar `toLocaleString` sobre strings sin parsear primero.
-  - Pagos programados: `useDashboard` carga `scheduledPayments` y `paymentRecords`. Para deshabilitar acciones (p. ej. botón "Pagar") comprueba `payment.status` y si existe un `paymentRecord` con `status === 'pending'` para ese scheduledPayment.
-  - Logout: `AuthContext.logout()` limpia `localStorage`, `sessionStorage` y la cache del navegador.
+3) Patrones y trampas específicas
+- Fast-refresh: los archivos que exportan componentes React no deben exportar utilidades/constantes que no sean componentes; esto rompe hot-reload. Si necesitas utilidades, muévelas a `src/lib/` o `src/hooks/`.
+- Efectos y dependencias: evita usar objetos completos en deps de `useEffect`. Usa propiedades primarias estables (p. ej. `activeCard?.id`) o memoiza funciones/servicios.
+- Servicios como hooks: si un servicio devuelve funciones que usan hooks, conviértelo en hook (`useXService`) para evitar regenerar funciones en cada render.
+- Fechas: en varios sitios se suma un offset manual para evitar desfases de zona horaria (ver `DashboardContent.tsx`) — respeta esta normalización.
+- PaymentRecord shape: backend puede devolver `scheduled_payment_id` o `scheduledPaymentId`; la interfaz `PaymentRecord` en `src/services/PaymentRecordService.tsx` cubre ambos campos. Cuando compares IDs, conviértelos a string para robustez.
 
-- Comandos de desarrollo y build
-  - Instalar: `npm i` (repositorio creado con Vite/bun compatible; README sugiere Node + npm).
-  - Dev: `npm run dev` (inicia Vite).
-  - Build: `npm run build` y `npm run preview` según configuración estándar de Vite.
+4) Debugging de peticiones repetidas
+- Causa común: efectos que se re-ejecutan por dependencias inestables o servicios que retornan nuevas funciones cada render.
+- Qué revisar: `useDashboard` deps, servicios convertidos en factories (convierte a hooks y memoiza con `useCallback`), `axiosInstance` interceptores.
+- Timeout: `axiosInstance` usa `timeout: 25000` (25s). Si ves errores "timeout of 25000ms exceeded", verifica que `API_URL` apunte al backend correcto y que el backend responda a preflight OPTIONS (CORS).
 
-- Integraciones externas
-  - API base: `src/config/config.ts` define `API_URL` y `HOST_URL`. Las llamadas usan `axiosInstance` en `src/config/axiosInstance.ts`.
-  - Toasts: se usa hook `use-toast` para notificaciones.
+5) Comandos y flujo de desarrollo
+- Instalar: `npm i`
+- Typecheck rápido: `npx tsc --noEmit` (ejecutar a menudo al mover/renombrar archivos).
+- Dev: `npm run dev` (Vite)
+- Build: `npm run build` y `npm run preview`
+- Test (si se añade): `npm run test` (configure Vitest si aún no existe)
 
-- Qué evitar y decisiones seguras
-  - No cambies rutas de alias `@/` ni la forma de exportar servicios sin actualizar imports.
-  - Mantener las interfaces exportadas por servicios al modificar shape de la API.
+6) Migración incremental recomendada
+- Crear barrels (`index.ts`) para features/services antes de mover archivos.
+- Mover 1-2 archivos a la vez usando `git mv` para preservar historial.
+- Ejecutar `npx tsc --noEmit` y `npm run dev` tras cada pequeño cambio.
 
-- Archivos de referencia rápido
-  - `src/hooks/useDashboard.ts` — flujo principal de datos para `Dashboard`.
-  - `src/contexts/AuthContext.tsx`, `src/contexts/CardContext.tsx` — gestión auth y tarjetas.
-  - `src/services/ScheduledPaymentsService.tsx` — interfaz y métodos para pagos programados.
-  - `src/components/DashboardContent.tsx` — representación de los pagos y botones de acción.
+7) Archivos de referencia rápidos (levanta primero)
+- `src/hooks/useDashboard.ts` — flujo de datos para el Dashboard.
+- `src/components/DashboardContent.tsx` — UI del dashboard, card status, pagos.
+- `src/contexts/AuthContext.tsx`, `src/contexts/CardContext.tsx` — login/logout y selección de tarjeta.
+- `src/config/axiosInstance.ts` — configuración global de axios (timeout, token interceptor).
+- `src/services/PaymentRecordService.tsx` — tipo `PaymentRecord` y getPaymentRecords.
 
-Si algo no está claro (por ejemplo, formato exacto de respuesta de la API), pide el endpoint y un ejemplo de payload en la consola de desarrollo para validar antes de editar código que dependa de esa forma.
+8) Cambios/decisiones recientes que importan
+- Se migró UI específica de tarjetas a `src/features/cards` en la rama `feature/refactor-cards` (varios re-exports añadidos para compatibilidad).
+- Algunos servicios se convirtieron en hooks (`useUserService`, `usePaymentRecordService`) para estabilizar referencias y evitar re-render loops.
 
-Fin.
+Si necesitas editar código que depende del API, pide un ejemplo de payload o pega la respuesta JSON para ajustar tipos. Después de aplicar cambios estructurales, siempre corre `npx tsc --noEmit` y luego `npm run dev`.
+
+Si algo aquí está incompleto o quieres que añada snippets de codemod/ts-morph para automatizar renames, dime y los genero.

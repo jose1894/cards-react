@@ -1,6 +1,6 @@
 import { toast } from '@/hooks/use-toast';
 import axiosInstance from '@/config/axiosInstance';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/useAuth';
 
 
 export const PaymentService = ( ) => {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { LogOutIcon, UserIcon, HomeIcon, LayoutDashboardIcon, Hash } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/useAuth';
 import { HOST_URL } from '@/config/config';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';

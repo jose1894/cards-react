@@ -4,7 +4,7 @@ import DatePicker from 'react-datepicker'; // Componente DatePicker
 import 'react-datepicker/dist/react-datepicker.css'; // Estilos predeterminados
 import { CalendarIcon } from 'lucide-react'; // Ícono de calendario
 import { cn } from '@/lib/utils'; // Función para combinar clases
-import { useAuth } from '@/contexts/AuthContext'; // Contexto de autenticación
+import { useAuth } from '@/contexts/useAuth'; // Contexto de autenticación
 import { User } from '@/types/User'; // Tipo de usuario
 import { AiOutlineCloudUpload } from 'react-icons/ai'; // Icono de carga
 import Sidebar from '@/components/Sidebar';

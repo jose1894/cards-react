@@ -1,6 +1,6 @@
   import React, { useEffect, useState } from 'react';
   import { useSearchParams, useNavigate } from 'react-router-dom';
-  import { useAuth } from '@/contexts/AuthContext';
+  import { useAuth } from '@/contexts/useAuth';
   import { motion } from 'framer-motion';
   import { CheckCircle2Icon, AlertCircleIcon, Loader2Icon, MailIcon } from 'lucide-react';
   import { Button } from '@/components/ui/button';

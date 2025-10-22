@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 import { HOST_URL } from '@/config/config';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/useAuth';
 import UserAvatar from '@/components/UserAvatar';
 import { LogOutIcon, LayoutDashboardIcon } from 'lucide-react';
 

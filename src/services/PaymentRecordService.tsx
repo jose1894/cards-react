@@ -17,6 +17,9 @@ export interface PaymentRecord {
   rejection_reason?: string | null;
   created_at: string;
   updated_at: string;
+  // Some backends may return a scheduled payment id in different keys
+  scheduled_payment_id?: number | string;
+  scheduledPaymentId?: number | string;
 }
 
 export const PaymentRecordService = () => {
@@ -33,10 +36,11 @@ export const PaymentRecordService = () => {
         return [];
       }
       return data;
-    } catch (error: any) {
+    } catch (err: unknown) {
+      const message = (err as any)?.response?.data?.message || 'No se pudo cargar el historial de pagos.';
       toast.error({
         title: 'Error al obtener historial de pagos',
-        description: error.response?.data?.message || 'No se pudo cargar el historial de pagos.',
+        description: message,
       });
       return [];
     }

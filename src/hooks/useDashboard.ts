@@ -1,28 +1,21 @@
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
-import { useCard } from '@/contexts/CardContext';
+import { useAuth } from '@/contexts/useAuth';
+import { useCard } from '@/contexts/useCard';
 import { useSidebar } from '@/contexts/SidebarContext';
-import { RequestCard } from '@/services/RequestCard';
-import { PaymentService } from '@/services/Payment';
-import { ScheduledPaymentsService, type ScheduledPayment } from '@/services/ScheduledPaymentsService.tsx';
-import { PaymentRecordService, type PaymentRecord } from '@/services/PaymentRecordService.tsx';
+import { useRequestCard } from '@/hooks/useRequestCard';
+import { usePaymentService } from '@/hooks/usePaymentService';
+import { useScheduledPaymentsService, type ScheduledPayment } from '@/hooks/useScheduledPaymentsService';
+import { usePaymentRecordService } from '@/hooks/usePaymentRecordService';
+import type { PaymentRecord } from '@/services/PaymentRecordService';
 import { useToast } from '@/hooks/use-toast';
 import { Card } from '@/types/Card';
 import { User } from '@/types/User';
+import { Transaction as Tx } from '@/types/Transaction';
 import { CardRequest } from '@/types/CardRequest';
 
-interface Transaction {
-  id: string;
-  transaction_date: string;
-  description: string;
-  amount: number;
-  type: string;
-  category: string;
-  balanceAfter: number;
-  status: string;
-}
+export type Transaction = Tx;
 
 export const useDashboard = () => {
   const { activeCard, cards, loading: cardsLoading, refreshCards } = useCard();
@@ -42,23 +35,35 @@ export const useDashboard = () => {
   const [loadingPayments, setLoadingPayments] = useState(true);
   const [selectedPayment, setSelectedPayment] = useState<ScheduledPayment | null>(null);
   const { user } = useAuth();
-  const { getRequests, cardRequest } = RequestCard();
-  const { payConsumption, createPaymentOrder } = PaymentService();
-  const { getScheduledPayments, payScheduledPayment } = ScheduledPaymentsService();
-  const { getPaymentRecords } = PaymentRecordService();
+  // Use hooks wrappers for services so hooks are called at top-level
+  const { getRequests, cardRequest } = useRequestCard();
+  const { payConsumption, createPaymentOrder } = usePaymentService();
+  const { getScheduledPayments, payScheduledPayment } = useScheduledPaymentsService();
+  const { getPaymentRecords } = usePaymentRecordService();
   const { isSidebarCollapsed, toggleSidebar, isMobileSidebarOpen, toggleMobileSidebar } = useSidebar();
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  const extractMessage = (err: unknown) => {
+    if (!err) return 'Error desconocido';
+    if (typeof err === 'string') return err;
+    if (err instanceof Error) return err.message;
+    // last resort
+    try { return JSON.stringify(err); } catch { return 'Error desconocido'; }
+  };
+
   useEffect(() => {
-    if (activeCard) {
+    // Only trigger when the selected card id changes. Using the whole `activeCard`
+    // object in deps caused repeated runs because its reference changes even when
+    // underlying id stays the same (CardProvider may recreate the object).
+    if (activeCard && activeCard.id) {
       setAvailableBalance(activeCard.balance);
       setPendingDebt(activeCard.debt);
-      setTransactions(activeCard.transactions.map((t: any) => ({
+      setTransactions(activeCard.transactions.map((t: Transaction) => ({
         id: t.id,
         transaction_date: t.transaction_date,
         description: t.description,
-        amount: parseFloat(t.amount),
+        amount: Number(t.amount),
         type: t.type,
         category: t.type === 'expense' ? 'Consumo' : 'Abono',
         balanceAfter: activeCard.balance,
@@ -86,7 +91,13 @@ export const useDashboard = () => {
       setPaymentRecords([]);
       setLoadingPayments(false);
     }
-  }, [activeCard, getPaymentRecords, getScheduledPayments]);
+  // getPaymentRecords and getScheduledPayments are service functions recreated
+  // on every render by their factories; including them in deps caused this
+  // effect to re-run continuously. We intentionally depend only on
+  // `activeCard?.id` here so transient object identity changes don't re-trigger
+  // network calls.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCard?.id]);
 
   useEffect(() => {
     const fetchInitialData = async () => {
@@ -108,6 +119,9 @@ export const useDashboard = () => {
       }
       fetchInitialData();
     }
+  // getRequests is a service function created per-render; avoid including
+  // it in deps to prevent repeated fetches. Depend on user/navigate only.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, navigate]);
 
   const handleCardRequest = async () => {
@@ -154,10 +168,11 @@ export const useDashboard = () => {
       } else {
         return handlePayDebt(amount, reference, description);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = extractMessage(error);
       toast.error({
         title: 'Error en el Pago',
-        description: error.message || 'Ocurrió un error al procesar el pago.',
+        description: message,
       });
       return { success: false };
     } finally {
@@ -200,10 +215,11 @@ export const useDashboard = () => {
       }
 
       throw new Error(message || 'Error en el servidor');
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = extractMessage(error);
       toast.error({
         title: 'Error',
-        description: error.message
+        description: message
       });
       return false;
     } finally {

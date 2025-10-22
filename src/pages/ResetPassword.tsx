@@ -7,7 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { LockIcon, MailIcon } from 'lucide-react';
 import ThemeBackground from '@/components/ThemeBackground';
 import axiosInstance from '@/config/axiosInstance';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/useAuth';
 
 const ResetPassword = () => {
   const [searchParams] = useSearchParams();

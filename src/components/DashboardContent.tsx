@@ -12,16 +12,23 @@ import {
   Loader2Icon
 } from 'lucide-react';
 import { type ScheduledPayment } from '@/services/ScheduledPaymentsService.tsx';
-import { CardStatusBadge, BlockedCardAlert, GracePeriodCounter, PenaltyFeeNotice, CreditLimitReducedAlert, CancelledCardAlert } from '@/features/cards/components/cardStatus';
+import CardStatusBadge from '@/features/cards/components/CardStatusBadge';
+import { BlockedCardAlert } from '@/features/cards/components/cardStatus/BlockedCardAlert';
+import { GracePeriodCounter } from '@/features/cards/components/cardStatus/GracePeriodCounter';
+import { PenaltyFeeNotice } from '@/features/cards/components/cardStatus/PenaltyFeeNotice';
+import { CreditLimitReducedAlert } from '@/features/cards/components/cardStatus/CreditLimitReducedAlert';
+import { CancelledCardAlert } from '@/features/cards/components/cardStatus/CancelledCardAlert';
 import { Card } from '@/types/Card';
 import { User } from '@/types/User';
 import { CardRequest } from '@/types/CardRequest';
+import { CardStatus } from '@/features/cards/context/helpers';
+import type { PaymentRecord } from '@/services/PaymentRecordService';
 
 interface DashboardContentProps {
   cardsLoading: boolean;
   activeCard: Card | null;
   scheduledPayments: ScheduledPayment[];
-  paymentRecords: any[];
+  paymentRecords: PaymentRecord[];
   user: User | null;
   availableBalance: number;
   pendingDebt: number;
@@ -34,7 +41,7 @@ interface DashboardContentProps {
   setShowPayDebtDialog: (show: boolean) => void;
   handleCardRequest: () => void;
   isBlocked: boolean;
-  statusLevel: string;
+  statusLevel: CardStatus | string;
   daysRemaining: number;
   formattedDueAmount: string;
   penaltyFee?: number;
@@ -89,8 +96,24 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
           status={activeCard.status}
           card_blocked={activeCard.card_blocked}
         />
-
-        {statusLevel && <CardStatusBadge status={statusLevel} />}
+        
+  {statusLevel && (
+    <CardStatusBadge
+      status={
+        statusLevel === 'active'
+          ? 'current'
+          : statusLevel === 'cancelled'
+          ? 'cancelled'
+          : statusLevel === 'blocked'
+          ? 'blocked'
+          : statusLevel === 'late_level_1'
+          ? 'late_level_1'
+          : statusLevel === 'late_level_2'
+          ? 'late_level_2'
+          : 'current'
+      }
+    />
+  )}
         {isBlocked && (
           <BlockedCardAlert 
             blockedSince={lateSince} 

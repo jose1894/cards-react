@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode, useCallback } from 'react';
+import React, { useEffect, useState, ReactNode, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import { User } from '@/types/User';
@@ -45,15 +45,14 @@ interface AuthContextType {
   changePassword: (data: ChangePassword) => object;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+import { AuthContext as AuthContextValue } from './AuthContextValue';
 
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth debe ser usado dentro de un AuthProvider');
-  } 
-  return context;
-};
+// Re-export the provider under the same file but keep the hook in `useAuth.ts`.
+const AuthContext = AuthContextValue as unknown as React.Context<AuthContextType | undefined>;
+
+// Backwards-compatible re-export so imports like `import { useAuth } from '@/contexts/AuthContext'`
+// continue to work while callers are migrated to `@/contexts/useAuth`.
+export { useAuth } from '@/contexts/useAuth';
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -187,11 +186,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   // Effect para manejar la navegación cuando el usuario cambia
   useEffect(() => {
     if (user) {      // Si se fuerza el cambio de contraseña y no estamos ya en la página de reset
-      if (parseInt(user.force_password_change) && location.pathname !== '/reset-password') {
+      if (parseInt(String(user.force_password_change)) && location.pathname !== '/reset-password') {
         navigate('/change-password', { replace: true });
       } 
       // Si no se fuerza el cambio y estamos en la página de login, redirigir al dashboard
-      else if (!parseInt(user.force_password_change) && location.pathname === '/login') {
+      else if (!parseInt(String(user.force_password_change)) && location.pathname === '/login') {
         navigate('/dashboard', { replace: true });
       }
     }

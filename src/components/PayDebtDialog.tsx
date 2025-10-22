@@ -30,6 +30,7 @@ interface PayDebtDialogProps {
   onPayDebt: (amount: number, reference: string, description: string) => Promise<any>;
   disabled?: boolean;
   isSpecificPayment?: boolean;
+  isProcessing?: boolean;
 }
 
 const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
