@@ -79,7 +79,7 @@ export const useDashboard = () => {
           ]);
           setScheduledPayments(payments);
           setPaymentRecords(records);
-        } catch (error) {
+          } catch (error: unknown) {
           console.error('Error fetching card data:', error);
         } finally {
           setLoadingPayments(false);
@@ -104,7 +104,7 @@ export const useDashboard = () => {
       try {
         const requestsResponse = await getRequests();
         setRequests(requestsResponse);
-      } catch (error) {
+      } catch (error: unknown) {
         console.error('Error fetching initial data:', error);
       }
     };
@@ -299,7 +299,7 @@ export const useDashboard = () => {
           description: message || 'No se pudo procesar el pago'
         });
       }
-    } catch (error) {
+    } catch (error: unknown) {
       toast.error({
         title: 'Error',
         description: 'Ocurrió un error al procesar el pago'
