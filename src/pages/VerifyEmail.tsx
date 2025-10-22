@@ -26,7 +26,7 @@ const VerifyEmail = () => {
         title: 'Email reenviado',
         description: 'Hemos enviado un nuevo enlace de verificación a tu correo.',
       });
-    } catch (error) {
+    } catch (error: unknown) {
       toast.error({
         title: 'Error',
         description: 'No pudimos reenviar el email de verificación.',

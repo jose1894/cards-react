@@ -115,7 +115,7 @@ import { Input } from '@/components/ui/input';
       } else {
         throw new Error(response.data.message || 'Código de verificación inválido');
       }
-    } catch (error) {
+    } catch (error: unknown) {
       setStatus('error');
       if (axios.isAxiosError(error)) {
         setErrorMessage(error.response?.data?.message || 'Error al verificar el código');
