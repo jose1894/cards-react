@@ -13,10 +13,13 @@ export const usePaymentRecordService = () => {
       if (!Array.isArray(data)) return [];
       return data;
     } catch (error: unknown) {
-      const maybe = error as Record<string, unknown>;
-      const response = maybe['response'] as Record<string, unknown> | undefined;
-      const data = response?.['data'] as Record<string, unknown> | undefined;
-      const message = data?.['message'] as string | undefined || 'No se pudo cargar el historial de pagos.';
+      let message = 'No se pudo cargar el historial de pagos.';
+      if (axios.isAxiosError(error)) {
+        const data = error.response?.data as Record<string, unknown> | undefined;
+        message = (data?.message as string) || message;
+      } else if (error instanceof Error) {
+        message = error.message;
+      }
       toast.error({ title: 'Error al obtener historial de pagos', description: message });
       return [];
     }
