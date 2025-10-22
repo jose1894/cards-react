@@ -6,6 +6,7 @@ import Navbar from '@/components/Navbar'; // Importar el nuevo Navbar
 import { HOST_URL } from '@/config/config';
 import Swal from 'sweetalert2';
 import { useAuth } from '@/contexts/useAuth';
+import axios from 'axios';
 import { PaymentService } from '@/services/Payment';
 import { useToast } from '@/hooks/use-toast';
 import { useCard } from '@/contexts/useCard';
@@ -125,8 +126,13 @@ const HomePage = () => {
             title: 'Error',
             description: 'Ocurrió un error al procesar tu compra'
           });
-          if (error instanceof Error) console.error('Error al comprar producto:', error.message);
-          else console.error('Error al comprar producto:', error);
+          if (axios.isAxiosError(error)) {
+            console.error('Error al comprar producto (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
+          } else if (error instanceof Error) {
+            console.error('Error al comprar producto:', error.message);
+          } else {
+            console.error('Error al comprar producto:', String(error));
+          }
         } finally {
           setBuyingProductId(null);
         }

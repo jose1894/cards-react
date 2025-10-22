@@ -1,4 +1,5 @@
 import axiosInstance from '@/config/axiosInstance';
+import axios from 'axios';
 import { useToast } from '@/hooks/use-toast';
 import { useCallback } from 'react';
 

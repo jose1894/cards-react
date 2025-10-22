@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import axios from 'axios';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -32,7 +33,13 @@ const Login = () => {
         });
       }
     } catch (error: unknown) {
-      console.error("Login - error:", error);
+      if (axios.isAxiosError(error)) {
+        console.error('Login - error (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
+      } else if (error instanceof Error) {
+        console.error('Login - error:', error.message);
+      } else {
+        console.error('Login - error:', String(error));
+      }
       toast.error({
         title: 'Error de inicio de sesión',
         description: 'Ocurrió un error durante el inicio de sesión.',

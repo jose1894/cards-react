@@ -78,7 +78,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           setEmailVerifiedState(false);
         }
       } catch (error: unknown) {
-        console.error('Error checking auth:', error);
+        if (axios.isAxiosError(error)) {
+          console.error('Error checking auth (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
+        } else if (error instanceof Error) {
+          console.error('Error checking auth:', error.message);
+        } else {
+          console.error('Error checking auth:', String(error));
+        }
         localStorage.removeItem('user');
         localStorage.removeItem('emailVerified');
         setUser(null);
@@ -172,7 +178,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setEmailVerified(verified);
       return verified;
     } catch (error: unknown) {
-      console.error('Error checking email verification:', error);
+      if (axios.isAxiosError(error)) {
+        console.error('Error checking email verification (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
+      } else if (error instanceof Error) {
+        console.error('Error checking email verification:', error.message);
+      } else {
+        console.error('Error checking email verification:', String(error));
+      }
       return false;
     }
   };
@@ -182,7 +194,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       await axiosInstance.post('/auth/email/resend');
       toast.success({ title: 'Email reenviado', description: 'Hemos enviado un nuevo enlace de verificación a tu correo.' });
     } catch (error: unknown) {
-      console.error('Error resending verification email:', error);
+      if (axios.isAxiosError(error)) {
+        console.error('Error resending verification email (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
+      } else if (error instanceof Error) {
+        console.error('Error resending verification email:', error.message);
+      } else {
+        console.error('Error resending verification email:', String(error));
+      }
       toast.error({ title: 'Error', description: 'No pudimos reenviar el email de verificación.' });
       throw error;
     }
@@ -205,7 +223,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
       throw new Error('Respuesta inválida del servidor');
     } catch (error: unknown) {
-      console.error('Error durante el login:', error);
+      if (axios.isAxiosError(error)) {
+        console.error('Error durante el login (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
+      } else if (error instanceof Error) {
+        console.error('Error durante el login:', error.message);
+      } else {
+        console.error('Error durante el login:', String(error));
+      }
       toast.error({ title: 'Error de inicio de sesión', description: 'Credenciales inválidas o error de conexión.' });
       return false;
     } finally {

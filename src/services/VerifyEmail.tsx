@@ -25,12 +25,11 @@ const VerifyEmail = () => {
         }
       } catch (error: unknown) {
         if (axios.isAxiosError(error)) {
-          const data = error.response?.data as Record<string, unknown> | undefined;
-          console.error('VerifyEmail service error:', data || error.message);
+          console.error('VerifyEmail service error (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
         } else if (error instanceof Error) {
           console.error('VerifyEmail service error:', error.message);
         } else {
-          console.error('VerifyEmail service error:', error);
+          console.error('VerifyEmail service error:', String(error));
         }
         navigate('/verification-error');
       }

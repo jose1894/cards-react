@@ -68,11 +68,16 @@ export const CardProvider = ({ children }: { children: React.ReactNode }) => {
     } catch (error: unknown) {
       setError('Error al cargar las tarjetas');
       if (axios.isAxiosError(error)) {
-        console.error('Error fetching cards (axios):', error.response || (error as unknown));
+        // Log only safe, serializable parts of the axios error
+        console.error('Error fetching cards (axios):', {
+          status: error.response?.status,
+          data: error.response?.data,
+          message: error.message,
+        });
       } else if (error instanceof Error) {
         console.error('Error fetching cards:', error.message);
       } else {
-        console.error('Error fetching cards:', error);
+        console.error('Error fetching cards:', String(error));
       }
     } finally {
       setLoading(false);

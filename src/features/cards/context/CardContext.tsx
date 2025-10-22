@@ -1,6 +1,7 @@
 // contexts/CardContext.tsx (migrated to feature/cards)
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import useUserService from '@/hooks/useUserService';
+import axios from 'axios';
 import { useAuth } from '@/contexts/useAuth';
 import { toast } from '@/hooks/use-toast';
 import { Card as CardType } from '@/types/Card';
@@ -95,8 +96,13 @@ export const CardProvider = ({ children }: { children: React.ReactNode }) => {
       }
     } catch (error: unknown) {
       setError('Error al cargar las tarjetas');
-      if (error instanceof Error) console.error('Error fetching cards:', error.message);
-      else console.error('Error fetching cards:', error);
+      if (axios.isAxiosError(error)) {
+        console.error('Error fetching cards (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
+      } else if (error instanceof Error) {
+        console.error('Error fetching cards:', error.message);
+      } else {
+        console.error('Error fetching cards:', String(error));
+      }
     } finally {
       setLoading(false);
     }

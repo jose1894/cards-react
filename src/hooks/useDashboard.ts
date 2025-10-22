@@ -1,5 +1,6 @@
 
 import { useEffect, useState, useMemo } from 'react';
+import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/useAuth';
 import { useCard } from '@/contexts/useCard';
@@ -80,7 +81,13 @@ export const useDashboard = () => {
           setScheduledPayments(payments);
           setPaymentRecords(records);
           } catch (error: unknown) {
-          console.error('Error fetching card data:', error);
+          if (axios.isAxiosError && axios.isAxiosError(error)) {
+            console.error('Error fetching card data (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
+          } else if (error instanceof Error) {
+            console.error('Error fetching card data:', error.message);
+          } else {
+            console.error('Error fetching card data:', String(error));
+          }
         } finally {
           setLoadingPayments(false);
         }
@@ -105,7 +112,13 @@ export const useDashboard = () => {
         const requestsResponse = await getRequests();
         setRequests(requestsResponse);
       } catch (error: unknown) {
-        console.error('Error fetching initial data:', error);
+        if (axios.isAxiosError && axios.isAxiosError(error)) {
+          console.error('Error fetching initial data (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
+        } else if (error instanceof Error) {
+          console.error('Error fetching initial data:', error.message);
+        } else {
+          console.error('Error fetching initial data:', String(error));
+        }
       }
     };
 
@@ -299,12 +312,18 @@ export const useDashboard = () => {
           description: message || 'No se pudo procesar el pago'
         });
       }
-    } catch (error: unknown) {
+      } catch (error: unknown) {
       toast.error({
         title: 'Error',
         description: 'Ocurrió un error al procesar el pago'
       });
-      console.error("Payment error:", error);
+      if (axios.isAxiosError && axios.isAxiosError(error)) {
+        console.error('Payment error (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
+      } else if (error instanceof Error) {
+        console.error('Payment error:', error.message);
+      } else {
+        console.error('Payment error:', String(error));
+      }
     } finally {
       setIsProcessingPayment(false);
     }

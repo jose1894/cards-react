@@ -94,13 +94,16 @@ const ChangePasswordPage = () => {
         });
       }
     } catch (error: unknown) {
-      console.error('Error al cambiar contraseña:', error);
       let message = 'Ocurrió un error al procesar tu solicitud.';
       if (axios.isAxiosError(error)) {
+        console.error('Error al cambiar contraseña (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
         const data = error.response?.data as Record<string, unknown> | undefined;
         message = (data && (data.message as string)) || message;
       } else if (error instanceof Error) {
+        console.error('Error al cambiar contraseña:', error.message);
         message = error.message;
+      } else {
+        console.error('Error al cambiar contraseña:', String(error));
       }
       // Manejar errores de red o del servidor
       toast.error({ title: 'Error Inesperado', description: message });

@@ -1,4 +1,5 @@
 import axiosInstance from '@/config/axiosInstance';
+import axios from 'axios';
 import { toast } from '@/hooks/use-toast';
 import { CardRequest } from '@/types/CardRequest';
 
@@ -22,7 +23,13 @@ export const useRequestCard = () => {
         return { success: true, request: mapped };
       }
     } catch (error: unknown) {
-      console.error('Error al solicitar tarjeta:', error);
+      if (axios.isAxiosError(error)) {
+        console.error('Error al solicitar tarjeta (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
+      } else if (error instanceof Error) {
+        console.error('Error al solicitar tarjeta:', error.message);
+      } else {
+        console.error('Error al solicitar tarjeta:', String(error));
+      }
       toast.error({ title: 'Error', description: 'No se pudo enviar la solicitud de tarjeta' });
     }
     return { success: false };
@@ -34,7 +41,13 @@ export const useRequestCard = () => {
       const data = response?.data?.requests as CardRequest[] | undefined;
       return data || [];
     } catch (error: unknown) {
-      console.error('Error al obtener solicitudes:', error);
+      if (axios.isAxiosError(error)) {
+        console.error('Error al obtener solicitudes (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
+      } else if (error instanceof Error) {
+        console.error('Error al obtener solicitudes:', error.message);
+      } else {
+        console.error('Error al obtener solicitudes:', String(error));
+      }
       return [];
     }
   };

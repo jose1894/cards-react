@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
+import axios from 'axios';
 import { MailIcon, ArrowLeftIcon } from 'lucide-react';
 import ThemeBackground from '@/components/ThemeBackground';
 import { useAuth } from '@/contexts/useAuth';
@@ -31,7 +32,13 @@ const PasswordRecovery = () => {
         description: 'Hemos enviado un enlace de recuperación a tu correo electrónico.',
       });
     } catch (error: unknown) {
-      console.error("Error:", error);
+      if (axios.isAxiosError && axios.isAxiosError(error)) {
+        console.error('PasswordRecovery error (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
+      } else if (error instanceof Error) {
+        console.error('PasswordRecovery error:', error.message);
+      } else {
+        console.error('PasswordRecovery error:', String(error));
+      }
       toast.error({
         title: 'Error',
         description: 'Ocurrió un error al enviar el correo de recuperación.',

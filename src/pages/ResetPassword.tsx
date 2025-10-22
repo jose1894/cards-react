@@ -58,15 +58,18 @@ const ResetPassword = () => {
         navigate('/login');
       }
     } catch (error: unknown) {
-      console.error('Error:', error);
       let message = 'Ocurrió un error al actualizar la contraseña';
       if (axios.isAxiosError(error)) {
+        console.error('ResetPassword error (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
         // Try to extract validation message
         const data = error.response?.data as Record<string, unknown> | undefined;
         const emailErr = data?.['email'] as string[] | undefined;
         message = (emailErr && emailErr[0]) || (data?.['message'] as string) || message;
       } else if (error instanceof Error) {
+        console.error('ResetPassword error:', error.message);
         message = error.message;
+      } else {
+        console.error('ResetPassword error:', String(error));
       }
       toast.error({ title: 'Error', description: message });
     } finally {
