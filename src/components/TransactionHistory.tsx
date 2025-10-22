@@ -1,25 +1,17 @@
-  import React from 'react';
-  import { motion } from 'framer-motion';
-  import { ArrowDownIcon, ArrowUpIcon, SearchIcon, ArrowRightIcon, BanknoteIcon } from 'lucide-react';
-  import { Input } from '@/components/ui/input';
-  import { cn } from '@/lib/utils';
-  import { Badge } from '@/components/ui/badge';
+import React from 'react';
+import { motion } from 'framer-motion';
+import { ArrowDownIcon, ArrowUpIcon, SearchIcon, ArrowRightIcon, BanknoteIcon } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { Transaction as GlobalTransaction } from '@/types/Transaction';
 
-  interface Transaction {
-    id: string;
-    date: string;
-    description: string;
-    amount: number;
-    type: 'income' | 'expense' | 'credit' | 'payment';
-    category: string;
-    balanceAfter: number;
-    status: 'pending' | 'verified' | 'rejected';
-  }
+type Transaction = GlobalTransaction;
 
-  interface TransactionHistoryProps {
-    transactions: Transaction[];
-    creditLimit: number;
-  }
+interface TransactionHistoryProps {
+  transactions: Transaction[];
+  creditLimit: number;
+}
 
 // Mejora también el StatusBadge para que sea más compacto
 const StatusBadge = ({ status }: { status: Transaction['status'] }) => {
@@ -46,47 +38,38 @@ const StatusBadge = ({ status }: { status: Transaction['status'] }) => {
     
     // Función para calcular balances históricos correctos
     const calculateHistoricalBalances = () => {
-
-  // 1. Ordenar transacciones por fecha (más reciente primero)
-      const sortedTransactions = [...transactions].sort((a, b) => 
-        // parseDateString(b.transaction_date).getTime() - parseDateString(a.transaction_date).getTime()
+      // 1. Ordenar transacciones por fecha (más reciente primero)
+      const sortedTransactions = [...transactions].sort((a, b) =>
         new Date(b.transaction_date).getTime() - new Date(a.transaction_date).getTime()
       );
 
-      
-
       // 2. Calcular balances acumulados desde el inicio
-      let runningBalance = parseFloat(creditLimit);
-      const transactionsWithBalance = [];
+      let runningBalance = Number(creditLimit) || 0;
+      const transactionsWithBalance: Array<Transaction & { balanceAfter: number }> = [];
 
       // Procesar desde la más antigua a la más reciente
       for (let i = sortedTransactions.length - 1; i >= 0; i--) {
         const transaction = sortedTransactions[i];
 
         if (transaction.status === 'verified') {
-          // if (transaction.type === 'income') {
-          //   runningBalance += transaction.amount;
-          // } else {
-            runningBalance += transaction.amount;
-          // }
+          runningBalance += Number(transaction.amount);
         }
 
         transactionsWithBalance.push({
           ...transaction,
-          balanceAfter: runningBalance
+          balanceAfter: runningBalance,
         });
       }
 
       return transactionsWithBalance.reverse(); // Devolver en orden cronológico inverso
-      // return transactionsWithBalance; // Devolver en orden cronológico inverso
     };
 
     const transactionsWithBalance = calculateHistoricalBalances();
     
     const filteredTransactions = transactionsWithBalance.filter(transaction => 
-      transaction.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      transaction.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      transaction.category.toLowerCase().includes(searchTerm.toLowerCase())
+      String(transaction.id).toLowerCase().includes(searchTerm.toLowerCase()) ||
+      String(transaction.description || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      String(transaction.category || '').toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     return (
