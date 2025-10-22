@@ -21,7 +21,7 @@ export const useRequestCard = () => {
         });
         return { success: true, request: mapped };
       }
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error al solicitar tarjeta:', error);
       toast.error({ title: 'Error', description: 'No se pudo enviar la solicitud de tarjeta' });
     }
@@ -33,7 +33,7 @@ export const useRequestCard = () => {
       const response = await axiosInstance.get('auth/requests');
       const data = response?.data?.requests as CardRequest[] | undefined;
       return data || [];
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error al obtener solicitudes:', error);
       return [];
     }

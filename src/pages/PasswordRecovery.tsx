@@ -30,7 +30,7 @@ const PasswordRecovery = () => {
         title: 'Correo enviado',
         description: 'Hemos enviado un enlace de recuperación a tu correo electrónico.',
       });
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Error:", error);
       toast.error({
         title: 'Error',

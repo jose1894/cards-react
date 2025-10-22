@@ -31,7 +31,7 @@ const Login = () => {
           description: 'Credenciales inválidas.',
         });
       }
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Login - error:", error);
       toast.error({
         title: 'Error de inicio de sesión',

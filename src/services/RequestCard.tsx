@@ -6,17 +6,26 @@ export const RequestCard = () => {
     try {
       const response = await axiosInstance.post('auth/request-card');
       
-      if (response.success) {
+      interface ReqResp {
+        success?: boolean;
+        request?: Record<string, unknown>;
+        data?: Record<string, unknown>;
+        message?: string;
+      }
+
+      const response = await axiosInstance.post<ReqResp>('auth/request-card');
+      const data = response.data;
+      if (data?.success) {
         toast.success({
           title: 'Solicitud enviada',
           description: 'Tu solicitud de tarjeta está en revisión',
         });
         return {
           success: true,
-          request: response.data // Asume que el backend devuelve la solicitud creada
+          request: data.request || data.data || undefined
         };
       }
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error al solicitar tarjeta:', error);
       toast.error({
         title: 'Error',
@@ -31,7 +40,7 @@ export const RequestCard = () => {
       console.log('Obteniendo solicitudes')
       const response = await axiosInstance.get('auth/requests');
       return response.data.requests || [];
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error al obtener solicitudes:', error);
       return [];
     }

@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import axios from 'axios';
 import useUserService from '@/hooks/useUserService';
 import { useAuth } from '@/contexts/useAuth';
 import { toast } from '@/hooks/use-toast';
@@ -64,9 +65,15 @@ export const CardProvider = ({ children }: { children: React.ReactNode }) => {
         setCards([]);
         setActiveCard(null);
       }
-    } catch (err) {
+    } catch (error: unknown) {
       setError('Error al cargar las tarjetas');
-      console.error('Error fetching cards:', err);
+      if (axios.isAxiosError(error)) {
+        console.error('Error fetching cards (axios):', error.response || (error as unknown));
+      } else if (error instanceof Error) {
+        console.error('Error fetching cards:', error.message);
+      } else {
+        console.error('Error fetching cards:', error);
+      }
     } finally {
       setLoading(false);
     }
