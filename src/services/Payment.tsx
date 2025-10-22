@@ -1,4 +1,5 @@
 import { toast } from '@/hooks/use-toast';
+import axios from 'axios';
 import axiosInstance from '@/config/axiosInstance';
 import { useAuth } from '@/contexts/useAuth';
 
@@ -22,11 +23,15 @@ export const PaymentService = ( ) => {
         };
       }
       throw new Error(response.data.message || 'Error al procesar el pago');
-    } catch (error: any) {
-      return {
-        success: false,
-        message: error.response?.data?.message || 'Error al procesar el pago'
-      };
+    } catch (error: unknown) {
+      let message = 'Error al procesar el pago';
+      if (axios.isAxiosError(error)) {
+        const data = error.response?.data as Record<string, unknown> | undefined;
+        message = (data && (data.message as string)) || message;
+      } else if (error instanceof Error) {
+        message = error.message;
+      }
+      return { success: false, message };
     }
   };
 
@@ -46,12 +51,15 @@ export const PaymentService = ( ) => {
           updatedCard: response.data.card
         };
       }
-    } catch (error: any) {
-      const errorMessage = error.response?.data?.message || 'Error al registrar el pago';
-      return {
-        success: false, 
-        message: errorMessage
-      };
+    } catch (error: unknown) {
+      let message = 'Error al registrar el pago';
+      if (axios.isAxiosError(error)) {
+        const data = error.response?.data as Record<string, unknown> | undefined;
+        message = (data && (data.message as string)) || message;
+      } else if (error instanceof Error) {
+        message = error.message;
+      }
+      return { success: false, message };
     }
   };
 

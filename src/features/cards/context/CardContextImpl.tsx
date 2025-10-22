@@ -1,19 +1,19 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { UserService } from '@/services/User';
+import useUserService from '@/hooks/useUserService';
 import { useAuth } from '@/contexts/useAuth';
 import { toast } from '@/hooks/use-toast';
 import { Card as CardType } from '@/types/Card';
 import { Transaction } from '@/types/Transaction';
 import { mapStatus, CardStatus } from './helpers';
-import { CardContext, Card as CardValueType } from './CardContextValue';
+import { CardContext } from './CardContextValue';
 
 export const CardProvider = ({ children }: { children: React.ReactNode }) => {
   const { user } = useAuth();
-  const [activeCard, setActiveCard] = useState<CardValueType | null>(null);
-  const [cards, setCards] = useState<CardValueType[]>([]);
+  const [activeCard, setActiveCard] = useState<CardType | null>(null);
+  const [cards, setCards] = useState<CardType[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { getCards } = UserService();
+  const { getCards } = useUserService();
 
   const fetchCards = useCallback(async () => {
     try {
@@ -36,7 +36,7 @@ export const CardProvider = ({ children }: { children: React.ReactNode }) => {
           grace_period_end?: string;
         };
 
-  const mapped: CardValueType[] = (cardsData as RawCard[]).map((card: RawCard) => ({
+  const mapped: CardType[] = (cardsData as RawCard[]).map((card: RawCard) => ({
           id: card.id,
           card_number: card.card_number,
           balance: card.balance,
@@ -56,7 +56,7 @@ export const CardProvider = ({ children }: { children: React.ReactNode }) => {
         const firstActiveCard = mapped.find((c) => c.status === 'active') || mapped[0];
 
         if (firstActiveCard) {
-          setActiveCard(firstActiveCard as CardValueType);
+          setActiveCard(firstActiveCard);
         } else {
           setActiveCard(null);
         }

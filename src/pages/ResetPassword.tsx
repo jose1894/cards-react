@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
+import axios from 'axios';
 import { LockIcon, MailIcon } from 'lucide-react';
 import ThemeBackground from '@/components/ThemeBackground';
 import axiosInstance from '@/config/axiosInstance';
@@ -39,23 +40,35 @@ const ResetPassword = () => {
         email,
         password,
         password_confirmation: passwordConfirmation,
-        token
+        token,
       });
 
+      // Narrow response shape safely
+      const isSuccessResponse = (r: unknown): r is { success: boolean } => {
+        if (typeof r !== 'object' || r === null) return false;
+        const rec = r as Record<string, unknown>;
+        return typeof rec['success'] === 'boolean' && rec['success'] === true;
+      };
 
-      if (response?.success) {
+      if (isSuccessResponse(response)) {
         toast.success({
           title: 'Contraseña actualizada',
           description: 'Tu contraseña ha sido actualizada correctamente. Ahora puedes iniciar sesión.',
         });
         navigate('/login');
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error:', error);
-      toast.error({
-        title: 'Error',
-        description: error.response?.email?.[0] || 'Ocurrió un error al actualizar la contraseña',
-      });
+      let message = 'Ocurrió un error al actualizar la contraseña';
+      if (axios.isAxiosError(error)) {
+        // Try to extract validation message
+        const data = error.response?.data as Record<string, unknown> | undefined;
+        const emailErr = data?.['email'] as string[] | undefined;
+        message = (emailErr && emailErr[0]) || (data?.['message'] as string) || message;
+      } else if (error instanceof Error) {
+        message = error.message;
+      }
+      toast.error({ title: 'Error', description: message });
     } finally {
       setIsLoading(false);
     }

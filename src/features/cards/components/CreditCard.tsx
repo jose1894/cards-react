@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import CardSVG from '@/components/assets/card-bg.svg';
-import '@/components/CreditCard.css';
+import '@/features/cards/components/CreditCard.css';
 
 interface CreditCardProps {
   cardNumber: string;

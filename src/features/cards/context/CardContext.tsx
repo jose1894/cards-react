@@ -1,6 +1,6 @@
 // contexts/CardContext.tsx (migrated to feature/cards)
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { UserService } from '@/services/User';
+import useUserService from '@/hooks/useUserService';
 import { useAuth } from '@/contexts/useAuth';
 import { toast } from '@/hooks/use-toast';
 import { Card as CardType } from '@/types/Card';
@@ -41,7 +41,7 @@ export const CardProvider = ({ children }: { children: React.ReactNode }) => {
   const [cards, setCards] = useState<Card[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { getCards } = UserService();
+  const { getCards } = useUserService();
 
   const fetchCards = useCallback(async () => {
     try {

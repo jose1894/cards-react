@@ -46,8 +46,9 @@ const HomePage = () => {
         }
         const data = await response.json();
         setCategories(data);
-      } catch (e: any) {
-        setError(e.message);
+      } catch (e: unknown) {
+        const message = e instanceof Error ? e.message : String(e);
+        setError(message);
         console.error("Error fetching categories:", e);
       } finally {
         setLoading(false);

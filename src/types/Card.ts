@@ -1,11 +1,19 @@
+import { Transaction } from './Transaction';
+
 export interface Card {
+  id: string | number;
   card_number: string;
-  expiry_date: string;
   balance: number;
   credit_limit: number;
   credit_limit_original?: number;
-  status: string;
-  card_blocked: boolean;
-  due_amount: number;
-  grace_period_end: string;
+  debt?: number;
+  expiry_date?: string;
+  is_active?: string | number;
+  status?: string;
+  transactions?: Transaction[];
+  card_blocked?: boolean;
+  due_amount?: number;
+  grace_period_end?: string;
+  [k: string]: unknown;
 }
+

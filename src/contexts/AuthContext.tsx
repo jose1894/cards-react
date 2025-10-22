@@ -9,7 +9,9 @@ interface RegisterCredentials {
   lastname: string;
   email: string;
   password: string;
-  password_c: string;
+  // Backend and callers use password_confirmation in the forms; accept both for compatibility
+  password_confirmation?: string;
+  password_c?: string;
 }
 
 // Asumiendo que el tipo User en '@/types/User' incluye:
@@ -28,7 +30,7 @@ interface ChangePassword {
   current_password: string;
  }
 
-interface AuthContextType {
+export interface AuthContextType {
   user: User | null;
   login: (email: string, password: string) => Promise<boolean>;
   register: (credentials: RegisterCredentials) => Promise<{success: boolean;errors?: Record<string, string[]>;message?: string;}>;
@@ -47,12 +49,12 @@ interface AuthContextType {
 
 import { AuthContext as AuthContextValue } from './AuthContextValue';
 
+// Re-export the hook from this module so imports that target
+// '@/contexts/AuthContext' (or the file directly) can access it.
+export { useAuth } from './useAuth';
+
 // Re-export the provider under the same file but keep the hook in `useAuth.ts`.
 const AuthContext = AuthContextValue as unknown as React.Context<AuthContextType | undefined>;
-
-// Backwards-compatible re-export so imports like `import { useAuth } from '@/contexts/AuthContext'`
-// continue to work while callers are migrated to `@/contexts/useAuth`.
-export { useAuth } from '@/contexts/useAuth';
 
 interface AuthProviderProps {
   children: ReactNode;
@@ -106,7 +108,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       localStorage.setItem('user', JSON.stringify(updatedUser));
     }
 
-  }, []);
+  }, [user]);
 
 
   const updateUser = (updatedUser: User) => {
@@ -127,7 +129,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     // Limpiar cache de la app si existe
     if ('caches' in window) {
       caches.keys().then(function(names) {
-        for (let name of names) caches.delete(name);
+        for (const name of names) caches.delete(name);
       });
     }
     setUser(null);

@@ -1,5 +1,5 @@
 import React from 'react';
-import '@/components/BusinessCard.css'; // Mantiene el css existente
+import '@/features/cards/components/BusinessCard.css'; // Mantiene el css existente
 
 const BusinessCard = () => {
   return (

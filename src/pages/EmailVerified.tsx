@@ -25,14 +25,15 @@ import { Input } from '@/components/ui/input';
       code: '',
     })
     
-    const initValues = async () => {
+    useEffect(() => {
+      const initValues = async () => {
         try {
           const values = {
             id: searchParams.get('id'),
             hash: searchParams.get('hash'),
             expires: searchParams.get('expires'),
             signature: searchParams.get('signature')
-          }
+          };
 
 
           // Validar que existan todos los parámetros
@@ -62,19 +63,20 @@ import { Input } from '@/components/ui/input';
         //   } else {
         //     throw new Error('No se pudo verificar el email');
         //   }
-        } catch (error) {
-          setStatus('error');
-          if (axiosInstance.isAxiosError(error)) {
-            setErrorMessage(error.response?.data?.message || 'Error al verificar el email');
-          } else {
-            setErrorMessage(error.message || 'Error al verificar el email');
-          }
+      } catch (error: unknown) {
+        setStatus('error');
+        if (axios.isAxiosError(error)) {
+          setErrorMessage(error.response?.data?.message || 'Error al verificar el email');
+        } else if (error instanceof Error) {
+          setErrorMessage(error.message || 'Error al verificar el email');
+        } else {
+          setErrorMessage('Error al verificar el email');
         }
-      };
+      }
+    };
 
-    useEffect(() => {
-      initValues();
-    }, [searchParams, navigate, setEmailVerified]);
+    initValues();
+  }, [searchParams, navigate, setEmailVerified]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const { name, value } = e.target;

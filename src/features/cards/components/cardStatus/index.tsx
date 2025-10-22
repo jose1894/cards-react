@@ -1,1 +1,1 @@
-export * from './index';
+export { default as CardStatusBadge } from './CardStatusBadge';

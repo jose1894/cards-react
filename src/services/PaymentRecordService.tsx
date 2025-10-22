@@ -1,3 +1,4 @@
+import axios from 'axios';
 import axiosInstance from '@/config/axiosInstance';
 import { useToast } from '@/hooks/use-toast';
 import { useCallback } from 'react';
@@ -37,11 +38,12 @@ export const PaymentRecordService = () => {
       }
       return data;
     } catch (err: unknown) {
-      const message = (err as any)?.response?.data?.message || 'No se pudo cargar el historial de pagos.';
-      toast.error({
-        title: 'Error al obtener historial de pagos',
-        description: message,
-      });
+      let message = 'No se pudo cargar el historial de pagos.';
+      if (axios.isAxiosError(err)) {
+        const data = err.response?.data as Record<string, unknown> | undefined;
+        message = (data && (data.message as string)) || message;
+      }
+      toast.error({ title: 'Error al obtener historial de pagos', description: message });
       return [];
     }
   }, [endpoint, toast]);
