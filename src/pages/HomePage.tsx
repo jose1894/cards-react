@@ -120,12 +120,13 @@ const HomePage = () => {
               description: message || 'No se pudo procesar la compra'
             });
           }
-        } catch (error) {
+        } catch (error: unknown) {
           toast.error({
             title: 'Error',
             description: 'Ocurrió un error al procesar tu compra'
           });
-          console.error("Error al comprar producto:", error);
+          if (error instanceof Error) console.error('Error al comprar producto:', error.message);
+          else console.error('Error al comprar producto:', error);
         } finally {
           setBuyingProductId(null);
         }
