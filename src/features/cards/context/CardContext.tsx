@@ -93,9 +93,10 @@ export const CardProvider = ({ children }: { children: React.ReactNode }) => {
         setCards([]);
         setActiveCard(null);
       }
-    } catch (err) {
+    } catch (error: unknown) {
       setError('Error al cargar las tarjetas');
-      console.error('Error fetching cards:', err);
+      if (error instanceof Error) console.error('Error fetching cards:', error.message);
+      else console.error('Error fetching cards:', error);
     } finally {
       setLoading(false);
     }
