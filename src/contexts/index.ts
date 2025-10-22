@@ -10,4 +10,4 @@ export { useCard } from './useCard';
 
 // Sidebar
 export { SidebarProvider } from './SidebarContext';
-export { useSidebar } from './SidebarContext';
+export { useSidebar } from './useSidebar';

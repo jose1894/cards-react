@@ -24,7 +24,8 @@ import AboutUs from "./pages/AboutUs";
 const queryClient = new QueryClient();
 
 // Exportar users a window para acceso simulado
-(window as any).users = users;
+// Evitar `any` para respetar la regla de lint; hacemos un casteo seguro a un tipo mínimo.
+(window as unknown as { users?: typeof users }).users = users;
 
 // Componente para manejar la lógica de la ruta raíz
 const RootRouteElement = () => {

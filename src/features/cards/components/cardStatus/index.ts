@@ -1,5 +1,6 @@
 export { BlockedCardAlert } from './BlockedCardAlert';
-export { CardStatusBadge } from './CardStatusBadge';
+// Re-export the canonical CardStatusBadge implementation to avoid duplicates.
+export { default as CardStatusBadge } from '../CardStatusBadge';
 export { GracePeriodCounter } from './GracePeriodCounter';
 export { PenaltyFeeNotice } from './PenaltyFeeNotice';
 export { CreditLimitReducedAlert } from './CreditLimitReducedAlert';

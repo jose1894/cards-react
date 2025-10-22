@@ -19,7 +19,7 @@ import useUserService from '@/hooks/useUserService'; // Importamos el custom hoo
 import { HOST_URL } from '@/config/config';
 import UserAvatar from '@/components/UserAvatar';
 import PageHeader from '@/components/PageHeader';
-import { useSidebar } from '@/contexts/SidebarContext';
+import { useSidebar } from '@/contexts';
 import { toast } from '@/hooks/use-toast';
 import ThemeBackground from '@/components/ThemeBackground';
 import { useNavigate } from 'react-router-dom';

@@ -4,7 +4,7 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/useAuth';
 import { useCard } from '@/contexts/useCard';
-import { useSidebar } from '@/contexts/SidebarContext';
+import { useSidebar } from '@/contexts';
 import { useRequestCard } from '@/hooks/useRequestCard';
 import { usePaymentService } from '@/hooks/usePaymentService';
 import { useScheduledPaymentsService, type ScheduledPayment } from '@/hooks/useScheduledPaymentsService';

@@ -5,7 +5,7 @@ export { default as PaymentHistory } from './PaymentHistory';
 export { default as TransactionHistory } from './TransactionHistory';
 
 // cardStatus explicit exports
-export { default as CardStatusBadgeAlt } from './cardStatus/CardStatusBadge';
+// CardStatusBadge is exported from its primary location (components/CardStatusBadge)
 export { BlockedCardAlert } from './cardStatus/BlockedCardAlert';
 export { GracePeriodCounter } from './cardStatus/GracePeriodCounter';
 export { PenaltyFeeNotice } from './cardStatus/PenaltyFeeNotice';

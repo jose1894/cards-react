@@ -11,7 +11,7 @@ import { KeyRoundIcon, Loader2Icon } from 'lucide-react';
 import { useAuth } from '@/contexts/useAuth';
 import Sidebar from '@/components/Sidebar';
 import PageHeader from '@/components/PageHeader';
-import { useSidebar } from '@/contexts/SidebarContext';
+import { useSidebar } from '@/contexts';
 import ThemeBackground from '@/components/ThemeBackground';
 import { useMediaQuery } from '@/hooks/use-media-query';
 
