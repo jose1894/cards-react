@@ -1,5 +1,6 @@
 
 import axiosInstance from '@/config/axiosInstance';
+import axios from 'axios';
 import { useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 
@@ -22,7 +23,15 @@ const VerifyEmail = () => {
         if (response.data.verified) {
           navigate('/email-verified');
         }
-      } catch (error) {
+      } catch (error: unknown) {
+        if (axios.isAxiosError(error)) {
+          const data = error.response?.data as Record<string, unknown> | undefined;
+          console.error('VerifyEmail service error:', data || error.message);
+        } else if (error instanceof Error) {
+          console.error('VerifyEmail service error:', error.message);
+        } else {
+          console.error('VerifyEmail service error:', error);
+        }
         navigate('/verification-error');
       }
     };
