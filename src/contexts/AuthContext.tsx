@@ -49,10 +49,6 @@ export interface AuthContextType {
 
 import { AuthContext as AuthContextValue } from './AuthContextValue';
 
-// Re-export the hook from this module so imports that target
-// '@/contexts/AuthContext' (or the file directly) can access it.
-export { useAuth } from './useAuth';
-
 // Re-export the provider under the same file but keep the hook in `useAuth.ts`.
 const AuthContext = AuthContextValue as unknown as React.Context<AuthContextType | undefined>;
 

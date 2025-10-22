@@ -5,4 +5,4 @@ export * from './SidebarContext';
 // directly to AuthContext.tsx (which doesn't export the hooks).
 export * from './useAuth';
 export * from './useCard';
-export * from './useAuth';
+// note: useAuth already exported above
