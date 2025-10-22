@@ -59,28 +59,28 @@ const Profile = () => {
   }
 
   const [formDataState, setFormDataState] = useState<ProfileFormState>({
-    image: user.image || `${HOST_URL}/storage/uploads/users/no-user.jpg`,
-    image_url: user.image_url || null,
+    image: user?.image || `${HOST_URL}/storage/uploads/users/no-user.jpg`,
+    image_url: user?.image_url || null,
     document_type: 'V',
-    document_number: user.document_number || '',
-    firstname: user.firstname || '',
-    lastname: user.lastname || '',
-    gender: (user.gender as Gender) || null,
-    date_of_birth: user.date_of_birth ? String(user.date_of_birth) : null,
-    email: user.email || '',
-    phone_number: user.phone_number || '',
-    municipality: user.municipality ? String(user.municipality) : '14', // Convierte a string
-    address: user.address || '',
-    employee: user.employee || null,
-    company_rif: user.company_rif || null,
-    company_name: user.company_name || null,
-    company_address: user.company_address || null,
-    company_number1: user.company_number1 || null,
-    company_number2: user.company_number2 || null,
+    document_number: user?.document_number || '',
+    firstname: user?.firstname || '',
+    lastname: user?.lastname || '',
+    gender: (user?.gender as Gender) || null,
+    date_of_birth: user?.date_of_birth ? String(user.date_of_birth) : null,
+    email: user?.email || '',
+    phone_number: user?.phone_number || '',
+    municipality: user?.municipality ? String(user.municipality) : '14', // Convierte a string
+    address: user?.address || '',
+    employee: user?.employee || null,
+    company_rif: user?.company_rif || null,
+    company_name: user?.company_name || null,
+    company_address: user?.company_address || null,
+    company_number1: user?.company_number1 || null,
+    company_number2: user?.company_number2 || null,
   });
   // Estado para la vista previa del avatar
   const [avatarPreview, setAvatarPreview] = useState<string | null>(
-    user.image || `${HOST_URL}/storage/uploads/users/no-user.jpg` // Inicializa con user.image_url si existe, o null si no
+    user?.image || `${HOST_URL}/storage/uploads/users/no-user.jpg`
   );
   const [isDragging, setIsDragging] = useState(false); // Estado para indicar si se está arrastrando un archivo
 
@@ -147,23 +147,25 @@ const Profile = () => {
     e.preventDefault();
     setFieldErrors({}); // Limpiar errores anteriores
 
-    if (formDataState.image_url === HOST_URL + '/') {
-      formDataState.image = null; // Si la URL de la imagen es la predeterminada, establecerla como null
+    // No mutamos el estado directamente; trabajamos con una copia "limpia"
+    const cleanState = { ...formDataState } as Record<string, unknown>;
+    if (cleanState.image_url === HOST_URL + '/') {
+      cleanState.image = null; // Si la URL de la imagen es la predeterminada, tratar como null
     }
 
     // Convertir formData a FormData para enviar archivos
     const formData = new FormData();
-    Object.entries(formDataState).forEach(([key, value]) => {
+    Object.entries(cleanState).forEach(([key, value]) => {
       if (value !== null && value !== undefined) {
         if (value instanceof File) {
-          formData.append(key, value);
+          formData.append(key, value as File);
         } else {
           formData.append(key, String(value));
         }
       }
     });
 
-    const { success, errors, message } = await update(formData);
+    const { success, errors, message } = await update(formData as FormData);
 
     if (success) {
       toast.success({
@@ -601,7 +603,7 @@ const Profile = () => {
                         className={`bg-white ${getFieldClasses('company_name')}`}
                       />
                       {fieldErrors.company_name && (
-                        <p className="mt-1 text-sm text-red-600">{fieldErrors.nombre}</p>
+                        <p className="mt-1 text-sm text-red-600">{fieldErrors.company_name}</p>
                       )}
                     </div>
                   </div>
