@@ -8,7 +8,7 @@ import { useRequestCard } from '@/hooks/useRequestCard';
 import { usePaymentService } from '@/hooks/usePaymentService';
 import { useScheduledPaymentsService, type ScheduledPayment } from '@/hooks/useScheduledPaymentsService';
 import { usePaymentRecordService } from '@/hooks/usePaymentRecordService';
-import type { PaymentRecord } from '@/services/PaymentRecordService';
+import type { PaymentRecord } from '@/types/PaymentRecord';
 import { useToast } from '@/hooks/use-toast';
 import { Card } from '@/types/Card';
 import { User } from '@/types/User';

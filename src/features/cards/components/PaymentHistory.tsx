@@ -4,7 +4,7 @@ import { SearchIcon, BanknoteIcon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
-import { type PaymentRecord } from '@/services/PaymentRecordService';
+import { type PaymentRecord } from '@/types/PaymentRecord';
 
 interface PaymentHistoryProps {
   payments: PaymentRecord[];

@@ -22,7 +22,7 @@ import { Card } from '@/types/Card';
 import { User } from '@/types/User';
 import { CardRequest } from '@/types/CardRequest';
 import { CardStatus } from '@/features/cards/context/helpers';
-import type { PaymentRecord } from '@/services/PaymentRecordService';
+import type { PaymentRecord } from '@/types/PaymentRecord';
 
 interface DashboardContentProps {
   cardsLoading: boolean;

@@ -2,26 +2,7 @@ import axios from 'axios';
 import axiosInstance from '@/config/axiosInstance';
 import { useToast } from '@/hooks/use-toast';
 import { useCallback } from 'react';
-
-export interface PaymentRecord {
-  id: number;
-  user_id: number;
-  card_id: number;
-  amount: number;
-  amount_bs: number;
-  rate: number;
-  payment_date: string;
-  status: 'pending' | 'approved' | 'rejected';
-  payment_method: string;
-  bank_reference: string;
-  description: string | null;
-  rejection_reason?: string | null;
-  created_at: string;
-  updated_at: string;
-  // Some backends may return a scheduled payment id in different keys
-  scheduled_payment_id?: number | string;
-  scheduledPaymentId?: number | string;
-}
+import type { PaymentRecord } from '@/types/PaymentRecord';
 
 export const PaymentRecordService = () => {
   const { toast } = useToast();
@@ -36,7 +17,7 @@ export const PaymentRecordService = () => {
         console.warn('Expected array but got:', data);
         return [];
       }
-      return data;
+      return data as PaymentRecord[];
     } catch (err: unknown) {
       let message = 'No se pudo cargar el historial de pagos.';
       if (axios.isAxiosError(err)) {
