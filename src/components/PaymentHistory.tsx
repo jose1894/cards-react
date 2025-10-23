@@ -4,7 +4,7 @@ import { SearchIcon, BanknoteIcon, CheckCircle, XCircle, Clock, Verified } from 
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
-import { type PaymentRecord } from '@/services/PaymentRecordService';
+import { type PaymentRecord } from '@/types/PaymentRecord';
 
 interface PaymentHistoryProps {
   payments: PaymentRecord[];
@@ -29,22 +29,31 @@ const StatusBadge = ({ status }: { status: PaymentRecord['status'] }) => {
 
 const PaymentItem: React.FC<{ payment: PaymentRecord; index: number }> = ({ payment, index }) => {
   console.log('PaymentItem:', payment); // Para depuración
+  const amountNum = Number(payment.amount ?? 0);
+  const exchangeRateNum = Number(payment.exchange_rate ?? 1);
+
   const formattedAmountUsd = new Intl.NumberFormat('es-VE', {
     style: 'currency',
     currency: 'USD',
     signDisplay: 'never',
   }).format(payment.amount);
+  // use numeric amount
+  const formattedAmountUsdSafe = new Intl.NumberFormat('es-VE', {
+    style: 'currency',
+    currency: 'USD',
+    signDisplay: 'never',
+  }).format(amountNum);
 
   const formattedAmountBs = new Intl.NumberFormat('es-VE', {
     style: 'currency',
     currency: 'VES',
     signDisplay: 'never',
-  }).format(payment.amount * payment.exchange_rate || 1);
+  }).format(amountNum * exchangeRateNum || 1);
 
   const formattedExchangeRate = new Intl.NumberFormat('es-VE', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(payment.exchange_rate);
+  }).format(exchangeRateNum);
 
   const formattedDate = new Date(payment.created_at).toLocaleString('es-ES', {
       day: '2-digit',
@@ -105,12 +114,12 @@ const PaymentItem: React.FC<{ payment: PaymentRecord; index: number }> = ({ paym
 
         <div className="text-right flex-shrink-0">
           <p className="font-semibold text-primary">
-            ${formattedAmountUsd}
+            ${formattedAmountUsdSafe}
           </p>
           <p className="text-xs text-muted-foreground mt-1">
             {formattedAmountBs}
           </p>
-          {payment.exchange_rate > 0 && (
+          {exchangeRateNum > 0 && (
             <p className="text-xs text-muted-foreground mt-1">
               Tasa: {formattedExchangeRate} Bs/$
             </p>

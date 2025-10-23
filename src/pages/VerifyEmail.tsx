@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { MailCheckIcon, MailWarningIcon, RefreshCwIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/useAuth';
 import ThemeBackground from '@/components/ThemeBackground';
 
 const VerifyEmail = () => {
@@ -26,7 +26,7 @@ const VerifyEmail = () => {
         title: 'Email reenviado',
         description: 'Hemos enviado un nuevo enlace de verificación a tu correo.',
       });
-    } catch (error) {
+    } catch (error: unknown) {
       toast.error({
         title: 'Error',
         description: 'No pudimos reenviar el email de verificación.',

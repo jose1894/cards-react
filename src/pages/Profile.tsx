@@ -4,7 +4,7 @@ import DatePicker from 'react-datepicker'; // Componente DatePicker
 import 'react-datepicker/dist/react-datepicker.css'; // Estilos predeterminados
 import { CalendarIcon } from 'lucide-react'; // Ícono de calendario
 import { cn } from '@/lib/utils'; // Función para combinar clases
-import { useAuth } from '@/contexts/AuthContext'; // Contexto de autenticación
+import { useAuth } from '@/contexts/useAuth'; // Contexto de autenticación
 import { User } from '@/types/User'; // Tipo de usuario
 import { AiOutlineCloudUpload } from 'react-icons/ai'; // Icono de carga
 import Sidebar from '@/components/Sidebar';
@@ -15,11 +15,11 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { es } from 'date-fns/locale'; // Localización en español
-import { UserService } from '@/services/User'; // Importamos el custom hook
+import useUserService from '@/hooks/useUserService'; // Importamos el custom hook
 import { HOST_URL } from '@/config/config';
 import UserAvatar from '@/components/UserAvatar';
 import PageHeader from '@/components/PageHeader';
-import { useSidebar } from '@/contexts/SidebarContext';
+import { useSidebar } from '@/contexts';
 import { toast } from '@/hooks/use-toast';
 import ThemeBackground from '@/components/ThemeBackground';
 import { useNavigate } from 'react-router-dom';
@@ -27,39 +27,60 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 
 const Profile = () => {
   const { user, logout, updateUser } = useAuth();
-  const { update } = UserService(); // Usamos el custom hook
+  const { update } = useUserService(); // Usamos el custom hook
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
   const { isSidebarCollapsed, toggleSidebar, isMobileSidebarOpen, toggleMobileSidebar } = useSidebar();
   const isMobile = useMediaQuery('(max-width: 768px)');
 
-  if (!user) {
-    return <div>Cargando perfil...</div>;
+  
+
+  type Gender = 'male' | 'female' | 'other' | null;
+  interface ProfileFormState {
+    image: File | string | null;
+    image_url: string | null;
+    document_type: string;
+    document_number: string;
+    firstname: string;
+    lastname: string;
+    gender: Gender;
+    date_of_birth: string | null;
+    email: string;
+    phone_number: string;
+    municipality: string;
+    address: string;
+    employee: unknown[] | null;
+    company_rif: string | null;
+    company_name: string | null;
+    company_address: string | null;
+    company_number1: string | null;
+    company_number2: string | null;
+    [k: string]: unknown;
   }
 
-  const [formDataState, setFormDataState] = useState({
-    image: user.image || `${HOST_URL}/storage/uploads/users/no-user.jpg`,
-    image_url: user.image_url || null,
+  const [formDataState, setFormDataState] = useState<ProfileFormState>({
+    image: user?.image || `${HOST_URL}/storage/uploads/users/no-user.jpg`,
+    image_url: user?.image_url || null,
     document_type: 'V',
-    document_number: user.document_number || '',
-    firstname: user.firstname || '',
-    lastname: user.lastname || '',
-    gender: user.gender || null,
-    date_of_birth: user.date_of_birth ? user.date_of_birth : '',
-    email: user.email || '',
-    phone_number: user.phone_number || '',
-    municipality: user.municipality ? String(user.municipality) : '14', // Convierte a string
-    address: user.address || '',
-    employee: user.employee || null,
-    company_rif: user.company_rif || null,
-    company_name: user.company_name || null,
-    company_address: user.company_address || null,
-    company_number1: user.company_number1 || null,
-    company_number2: user.company_number2 || null,
+    document_number: user?.document_number || '',
+    firstname: user?.firstname || '',
+    lastname: user?.lastname || '',
+    gender: (user?.gender as Gender) || null,
+    date_of_birth: user?.date_of_birth ? String(user.date_of_birth) : null,
+    email: user?.email || '',
+    phone_number: user?.phone_number || '',
+    municipality: user?.municipality ? String(user.municipality) : '14', // Convierte a string
+    address: user?.address || '',
+    employee: user?.employee || null,
+    company_rif: user?.company_rif || null,
+    company_name: user?.company_name || null,
+    company_address: user?.company_address || null,
+    company_number1: user?.company_number1 || null,
+    company_number2: user?.company_number2 || null,
   });
   // Estado para la vista previa del avatar
   const [avatarPreview, setAvatarPreview] = useState<string | null>(
-    user.image || `${HOST_URL}/storage/uploads/users/no-user.jpg` // Inicializa con user.image_url si existe, o null si no
+    user?.image || `${HOST_URL}/storage/uploads/users/no-user.jpg`
   );
   const [isDragging, setIsDragging] = useState(false); // Estado para indicar si se está arrastrando un archivo
 
@@ -81,10 +102,7 @@ const Profile = () => {
         setAvatarPreview(reader.result as string); // Actualiza la vista previa
       };
       reader.readAsDataURL(file); // Lee el archivo como una URL de datos
-      setFormDataState((prevData) => ({
-        ...prevData,
-        image: file, // Actualiza el estado del formulario con el archivo
-      }));
+      setFormDataState((prevData) => ({ ...prevData, image: file }));
     }
   };
 
@@ -109,10 +127,7 @@ const Profile = () => {
         setAvatarPreview(reader.result as string); // Actualiza la vista previa
       };
       reader.readAsDataURL(file); // Lee el archivo como una URL de datos
-      setFormDataState((prevData) => ({
-        ...prevData,
-        image: file, // Actualiza el estado del formulario con el archivo
-      }));
+      setFormDataState((prevData) => ({ ...prevData, image: file }));
     }
   };
 
@@ -132,19 +147,25 @@ const Profile = () => {
     e.preventDefault();
     setFieldErrors({}); // Limpiar errores anteriores
 
-    if (formDataState.image_url === HOST_URL + '/') {
-      formDataState.image = null; // Si la URL de la imagen es la predeterminada, establecerla como null
+    // No mutamos el estado directamente; trabajamos con una copia "limpia"
+    const cleanState = { ...formDataState } as Record<string, unknown>;
+    if (cleanState.image_url === HOST_URL + '/') {
+      cleanState.image = null; // Si la URL de la imagen es la predeterminada, tratar como null
     }
 
     // Convertir formData a FormData para enviar archivos
     const formData = new FormData();
-    Object.entries(formDataState).forEach(([key, value]) => {
+    Object.entries(cleanState).forEach(([key, value]) => {
       if (value !== null && value !== undefined) {
-        formData.append(key, value);
+        if (value instanceof File) {
+          formData.append(key, value as File);
+        } else {
+          formData.append(key, String(value));
+        }
       }
     });
 
-    const { success, errors, message } = await update(formData);
+    const { success, errors, message } = await update(formData as FormData);
 
     if (success) {
       toast.success({
@@ -331,11 +352,10 @@ const Profile = () => {
                     </label>
                     
                     <Select
-                      id="gender"
                       name="gender"
                       value={formDataState.gender}
                       onValueChange={(value) =>
-                        setFormDataState((prevData) => ({ ...prevData, gender: value }))
+                        setFormDataState((prevData) => ({ ...prevData, gender: value as Gender }))
                       }
                     >
                       <SelectTrigger className={`bg-white ${getFieldClasses('gender')}`}>
@@ -398,14 +418,12 @@ const Profile = () => {
                     </label>
                     
                     <Select
-                      id="document_type"
                       name="document_type"
                       disabled
                       value={formDataState.document_type}
                       onValueChange={(value) =>
                         setFormDataState((prevData) => ({ ...prevData, document_type: value }))
                       }
-
                     >
                       <SelectTrigger
                         className="border border-gray-300 bg-white">
@@ -495,13 +513,11 @@ const Profile = () => {
                     
                     
                     <Select
-                      id="municipality"
                       name="municipality"
                       value={formDataState.municipality}
                       onValueChange={(value) =>
                         setFormDataState((prevData) => ({ ...prevData, municipality: value }))
                       }
-
                     >
                       <SelectTrigger
                         className="border border-gray-300 bg-white">
@@ -587,7 +603,7 @@ const Profile = () => {
                         className={`bg-white ${getFieldClasses('company_name')}`}
                       />
                       {fieldErrors.company_name && (
-                        <p className="mt-1 text-sm text-red-600">{fieldErrors.nombre}</p>
+                        <p className="mt-1 text-sm text-red-600">{fieldErrors.company_name}</p>
                       )}
                     </div>
                   </div>

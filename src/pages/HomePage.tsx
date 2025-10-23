@@ -5,10 +5,11 @@ import { motion } from 'framer-motion';
 import Navbar from '@/components/Navbar'; // Importar el nuevo Navbar
 import { HOST_URL } from '@/config/config';
 import Swal from 'sweetalert2';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/useAuth';
+import axios from 'axios';
 import { PaymentService } from '@/services/Payment';
 import { useToast } from '@/hooks/use-toast';
-import { useCard } from '@/contexts/CardContext';
+import { useCard } from '@/contexts/useCard';
 import { cn } from '@/lib/utils';
 
 interface Product {
@@ -46,8 +47,9 @@ const HomePage = () => {
         }
         const data = await response.json();
         setCategories(data);
-      } catch (e: any) {
-        setError(e.message);
+        } catch (e: unknown) {
+        const message = e instanceof Error ? e.message : String(e);
+        setError(message);
         console.error("Error fetching categories:", e);
       } finally {
         setLoading(false);
@@ -119,12 +121,18 @@ const HomePage = () => {
               description: message || 'No se pudo procesar la compra'
             });
           }
-        } catch (error) {
+        } catch (error: unknown) {
           toast.error({
             title: 'Error',
             description: 'Ocurrió un error al procesar tu compra'
           });
-          console.error("Error al comprar producto:", error);
+          if (axios.isAxiosError(error)) {
+            console.error('Error al comprar producto (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
+          } else if (error instanceof Error) {
+            console.error('Error al comprar producto:', error.message);
+          } else {
+            console.error('Error al comprar producto:', String(error));
+          }
         } finally {
           setBuyingProductId(null);
         }

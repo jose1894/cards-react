@@ -1,15 +1,15 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import CreditCard from '@/components/CreditCard';
-import TransactionHistory from '@/components/TransactionHistory';
+import CreditCard from '@/features/cards/components/CreditCard';
+import { TransactionHistory } from '@/features/cards/components';
 import { cardData, transactionData } from '@/lib/data';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowDownIcon, ArrowUpIcon, BarChart3Icon, CalendarIcon, InfoIcon, PlusCircleIcon, BanknoteIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import CreditExtensionDialog from '@/components/CreditExtensionDialog';
 import PayDebtDialog from '@/components/PayDebtDialog';
-import { Transaction } from '@/components/TransactionHistory';
+import { Transaction } from '@/types/Transaction';
 
 const Index = () => {
   const [creditCardData, setCreditCardData] = useState(cardData);
@@ -27,7 +27,8 @@ const Index = () => {
       amount: amount,
       type: 'credit',
       category: 'extensión',
-      balanceAfter: creditCardData.balance + amount
+      balanceAfter: creditCardData.balance + amount,
+      status: 'verified'
     };
 
     // Actualizar el estado
@@ -42,7 +43,7 @@ const Index = () => {
   };
 
   // Manejar el pago de deuda
-  const handlePayDebt = (amount: number) => {
+  const handlePayDebt = async (amount: number, reference?: string, description?: string) => {
     // Crear nueva transacción
     const newTransaction: Transaction = {
       id: `t${transactions.length + 1}`,
@@ -51,7 +52,8 @@ const Index = () => {
       amount: amount,
       type: 'payment',
       category: 'deuda',
-      balanceAfter: creditCardData.balance
+      balanceAfter: creditCardData.balance,
+      status: 'verified'
     };
 
     // Actualizar el estado
@@ -62,6 +64,7 @@ const Index = () => {
     
     // Añadir la nueva transacción al historial
     setTransactions([newTransaction, ...transactions]);
+    return { success: true };
   };
 
   return (
@@ -97,6 +100,9 @@ const Index = () => {
             balance={creditCardData.balance}
             creditLimit={creditCardData.creditLimit}
             availableCredit={creditCardData.availableCredit}
+            pendingDebt={creditCardData.pendingDebt}
+            status={'inactive'}
+            card_blocked={false}
           />
           
           {/* Action buttons */}
@@ -145,7 +151,7 @@ const Index = () => {
                     </div>
                   </div>
                 </div>
-                <TransactionHistory transactions={transactions} />
+                <TransactionHistory transactions={transactions} creditLimit={creditCardData.creditLimit} />
               </TabsContent>
               <TabsContent value="statistics" className="flex items-center justify-center h-64 text-muted-foreground">
                 <div className="text-center">

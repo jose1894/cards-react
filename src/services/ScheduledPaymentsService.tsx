@@ -51,11 +51,13 @@ export const ScheduledPaymentsService = () => {
     try {
       const response = await axiosInstance.get(endpoint, { params: {all: true}});
       return response.data || [];
-    } catch (error: any) {
-      toast.error({
-        title: 'Error al obtener pagos programados',
-        description: error.response?.data?.message || 'No se pudieron cargar los pagos programados.',
-      });
+    } catch (error: unknown) {
+      let message = 'No se pudieron cargar los pagos programados.';
+      if (axios.isAxiosError(error)) {
+        const data = error.response?.data as Record<string, unknown> | undefined;
+        message = (data && (data.message as string)) || message;
+      }
+      toast.error({ title: 'Error al obtener pagos programados', description: message });
       return [];
     }
   }, [endpoint, toast]);
@@ -68,13 +70,16 @@ export const ScheduledPaymentsService = () => {
         description: 'El nuevo pago programado se ha creado correctamente.',
       });
       return { success: true, payment: response.data.data };
-    } catch (error: any) {
-      const message = error.response?.data?.message || 'No se pudo crear el pago programado.';
-      toast.error({
-        title: 'Error al crear pago programado',
-        description: message,
-      });
-      return { success: false, message, errors: error.response?.data?.errors };
+    } catch (error: unknown) {
+      let message = 'No se pudo crear el pago programado.';
+      let errors: unknown = undefined;
+      if (axios.isAxiosError(error)) {
+        const data = error.response?.data as Record<string, unknown> | undefined;
+        message = (data && (data.message as string)) || message;
+        errors = data?.errors;
+      }
+      toast.error({ title: 'Error al crear pago programado', description: message });
+      return { success: false, message, errors };
     }
   }, [endpoint, toast]);
 
@@ -86,13 +91,16 @@ export const ScheduledPaymentsService = () => {
         description: 'El pago programado se ha actualizado correctamente.',
       });
       return { success: true, payment: response.data.data };
-    } catch (error: any) {
-      const message = error.response?.data?.message || 'No se pudo actualizar el pago programado.';
-      toast.error({
-        title: 'Error al actualizar pago programado',
-        description: message,
-      });
-      return { success: false, message, errors: error.response?.data?.errors };
+    } catch (error: unknown) {
+      let message = 'No se pudo actualizar el pago programado.';
+      let errors: unknown = undefined;
+      if (axios.isAxiosError(error)) {
+        const data = error.response?.data as Record<string, unknown> | undefined;
+        message = (data && (data.message as string)) || message;
+        errors = data?.errors;
+      }
+      toast.error({ title: 'Error al actualizar pago programado', description: message });
+      return { success: false, message, errors };
     }
   }, [endpoint, toast]);
 
@@ -104,12 +112,13 @@ export const ScheduledPaymentsService = () => {
         description: 'El pago programado se ha eliminado correctamente.',
       });
       return { success: true };
-    } catch (error: any) {
-      const message = error.response?.data?.message || 'No se pudo eliminar el pago programado.';
-      toast.error({
-        title: 'Error al eliminar pago programado',
-        description: message,
-      });
+    } catch (error: unknown) {
+      let message = 'No se pudo eliminar el pago programado.';
+      if (axios.isAxiosError(error)) {
+        const data = error.response?.data as Record<string, unknown> | undefined;
+        message = (data && (data.message as string)) || message;
+      }
+      toast.error({ title: 'Error al eliminar pago programado', description: message });
       return { success: false, message };
     }
   }, [endpoint, toast]);
@@ -122,13 +131,16 @@ export const ScheduledPaymentsService = () => {
         description: 'El pago de la cuota se ha registrado y está en revisión.',
       });
       return { success: true, data: response.data.data };
-    } catch (error: any) {
-      const message = error.response?.data?.message || 'No se pudo procesar el pago de la cuota.';
-      toast.error({
-        title: 'Error al pagar cuota',
-        description: message,
-      });
-      return { success: false, message, errors: error.response?.data?.errors };
+    } catch (error: unknown) {
+      let message = 'No se pudo procesar el pago de la cuota.';
+      let errors: unknown = undefined;
+      if (axios.isAxiosError(error)) {
+        const data = error.response?.data as Record<string, unknown> | undefined;
+        message = (data && (data.message as string)) || message;
+        errors = data?.errors;
+      }
+      toast.error({ title: 'Error al pagar cuota', description: message });
+      return { success: false, message, errors };
     }
   }, [endpoint, toast]);
 

@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
-import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { AuthProvider, useAuth } from "@/contexts";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
@@ -24,7 +24,8 @@ import AboutUs from "./pages/AboutUs";
 const queryClient = new QueryClient();
 
 // Exportar users a window para acceso simulado
-(window as any).users = users;
+// Evitar `any` para respetar la regla de lint; hacemos un casteo seguro a un tipo mínimo.
+(window as unknown as { users?: typeof users }).users = users;
 
 // Componente para manejar la lógica de la ruta raíz
 const RootRouteElement = () => {

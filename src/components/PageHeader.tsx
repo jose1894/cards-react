@@ -3,8 +3,8 @@ import { motion } from 'framer-motion';
 import { MenuIcon, InfoIcon, LogOutIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import UserAvatar from '@/components/UserAvatar';
-import { useAuth } from '@/contexts/AuthContext';
-import { useSidebar } from '@/contexts/SidebarContext';
+import { useAuth } from '@/contexts/useAuth';
+import { useSidebar } from '@/contexts';
 import { useMediaQuery } from '@/hooks/use-media-query';
 
 interface PageHeaderProps {

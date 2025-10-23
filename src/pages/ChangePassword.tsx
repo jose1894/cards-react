@@ -6,11 +6,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from '@/hooks/use-toast';
+import axios from 'axios';
 import { KeyRoundIcon, Loader2Icon } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/useAuth';
 import Sidebar from '@/components/Sidebar';
 import PageHeader from '@/components/PageHeader';
-import { useSidebar } from '@/contexts/SidebarContext';
+import { useSidebar } from '@/contexts';
 import ThemeBackground from '@/components/ThemeBackground';
 import { useMediaQuery } from '@/hooks/use-media-query';
 
@@ -59,11 +60,17 @@ const ChangePasswordPage = () => {
         password: newPassword,
         password_confirmation: confirmPassword,
       });
+      const isSuccessResp = (r: unknown): r is { success: boolean; message?: string } => {
+        if (typeof r !== 'object' || r === null) return false;
+        const rec = r as Record<string, unknown>;
+        return typeof rec['success'] === 'boolean' && rec['success'] === true;
+      };
 
-      if (response?.success) {
+      if (isSuccessResp(response)) {
+        const msg = (response as { message?: string }).message;
         toast.success({
           title: 'Contraseña Actualizada',
-          description: response.message || 'Tu contraseña ha sido actualizada correctamente.',
+          description: msg || 'Tu contraseña ha sido actualizada correctamente.',
         });
         setCurrentPassword('');
         setNewPassword('');
@@ -83,16 +90,23 @@ const ChangePasswordPage = () => {
         // Manejar errores específicos del backend si los hay
         toast.error({
           title: 'Error al cambiar contraseña',
-          description: response?.message || 'No se pudo actualizar la contraseña. Verifica tu contraseña actual.',
+          description: (response && typeof response === 'object' ? (response as Record<string, unknown>)['message'] as string | undefined : undefined) || 'No se pudo actualizar la contraseña. Verifica tu contraseña actual.',
         });
       }
-    } catch (error: any) {
-      console.error('Error al cambiar contraseña:', error);
+    } catch (error: unknown) {
+      let message = 'Ocurrió un error al procesar tu solicitud.';
+      if (axios.isAxiosError(error)) {
+        console.error('Error al cambiar contraseña (axios):', { status: error.response?.status, data: error.response?.data, message: error.message });
+        const data = error.response?.data as Record<string, unknown> | undefined;
+        message = (data && (data.message as string)) || message;
+      } else if (error instanceof Error) {
+        console.error('Error al cambiar contraseña:', error.message);
+        message = error.message;
+      } else {
+        console.error('Error al cambiar contraseña:', String(error));
+      }
       // Manejar errores de red o del servidor
-      toast.error({
-        title: 'Error Inesperado',
-        description: error.response?.data?.message || 'Ocurrió un error al procesar tu solicitud.',
-      });
+      toast.error({ title: 'Error Inesperado', description: message });
     } finally {
       setIsLoading(false);
     }
