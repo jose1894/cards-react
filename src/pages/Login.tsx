@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { LogInIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/useAuth';
+import { useZone } from '@/contexts/useZone';
 import ThemeBackground from '@/components/ThemeBackground';
 
 const Login = () => {
@@ -16,6 +17,7 @@ const Login = () => {
   const { toast } = useToast();
   const { login } = useAuth();
   const navigate = useNavigate();
+  const { selectedZone } = useZone();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,7 +27,8 @@ const Login = () => {
       const success = await login(email, password);
       
       if (success) {
-        navigate('/dashboard', { replace: true });
+        // Redirección centralizada la maneja AuthProvider (evitar navegación local aquí)
+        return;
       } else {
         toast.error({
           title: 'Error de inicio de sesión',

@@ -11,3 +11,7 @@ export { useCard } from './useCard';
 // Sidebar
 export { SidebarProvider } from './SidebarContext';
 export { useSidebar } from './useSidebar';
+
+// Zone selection (session-scoped)
+export { ZoneProvider } from './ZoneContext';
+export { useZone } from './useZone';
