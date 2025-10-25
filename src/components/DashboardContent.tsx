@@ -183,9 +183,9 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
                     disabled={
                       payment.status === 'paid' ||
                       isPaying ||
-                      paymentRecords.some(
+                      payment?.payment_records.some(
                         record =>
-                          (record.scheduled_payment_id === payment.id || record.scheduledPaymentId === payment.id) &&
+                          record.scheduled_payment_id === payment.id &&
                           record.status === 'pending'
                       )
                     }

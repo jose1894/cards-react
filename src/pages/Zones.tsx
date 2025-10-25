@@ -19,10 +19,12 @@ const Zones: React.FC = () => {
   const activeZones = (zones || []).filter((z) => String(z.status || '').toLowerCase() === 'active');
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <>
+      <Navbar />
       <ThemeBackground className="flex flex-col w-full">
         <div className="flex flex-col min-h-[93vh]">
-          <Navbar />
+          
+
 
           <div className="w-full mx-auto max-h-[86vh] overflow-y-auto absolute inset-0 flex items-center justify-center p-4 my-auto">
           {activeZones.length === 0 ? (
@@ -35,7 +37,7 @@ const Zones: React.FC = () => {
                   <button
                     key={String(z.id)}
                     onClick={() => handleSelect(z)}
-                    className={`flex flex-col items-center p-4 border rounded-lg hover:shadow-md transition text-left ${String(selectedZone?.id) === String(z.id) ? 'ring-2 ring-blue-500' : ''}`}
+                    className={`flex flex-col w-96 items-center p-4 border rounded-lg hover:shadow-md transition text-left ${String(selectedZone?.id) === String(z.id) ? 'ring-2 ring-blue-500' : ''}`}
                   >
                     {imgSrc ? (
                       <img src={imgSrc} alt={z.name} className="w-28 h-28 object-cover mb-3 rounded-full" />
@@ -52,7 +54,7 @@ const Zones: React.FC = () => {
           </div>
         </div>
       </ThemeBackground>
-    </div>
+      </>
   );
 };
 

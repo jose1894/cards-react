@@ -20,6 +20,9 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import BanksList from './BanksList';
+
+/* BanksList moved to its own file: BanksList.tsx */
 
 interface PayDebtDialogProps {
   open: boolean;
@@ -28,7 +31,13 @@ interface PayDebtDialogProps {
   rate?: number;
   amountBs?: number;
   availableBalance?: number;
-  onPayDebt: (amount: number, reference: string, description: string) => Promise<unknown>;
+  // onPayDebt receives optional fourth argument with payment selection { bankId, accountId, paymentMethodId }
+  onPayDebt: (
+    amount: number,
+    reference: string,
+    description: string,
+    paymentSelection?: { bankId: number | string; accountId: number | string; paymentMethodId: number }
+  ) => Promise<unknown>;
   disabled?: boolean;
   isSpecificPayment?: boolean;
   isProcessing?: boolean;
@@ -49,6 +58,7 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
   const [reference, setReference] = useState('');
   const [description, setDescription] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [selectedPayment, setSelectedPayment] = useState<null | { bankId: number | string; accountId: number | string; paymentMethodId: number }>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -92,7 +102,8 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
   };
 
   const handlePayButtonAbility = () => {
-    return disabled || isProcessing || !amountUsd || !reference;
+    // Confirm button disabled if no payment method selected
+    return disabled || isProcessing || !amountUsd || !reference || !selectedPayment;
   }
 
   const handlePay = async () => {
@@ -124,8 +135,13 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
       return;
     }
 
+    if (!selectedPayment) {
+      toast.error({ title: 'Método de pago requerido', description: 'Selecciona un método de pago antes de confirmar.' });
+      return;
+    }
+
     setIsProcessing(true);
-    const result = await onPayDebt(numericAmount, reference, description);
+    const result = await onPayDebt(numericAmount, reference, description, selectedPayment);
     setIsProcessing(false);
 
     // result may be unknown; safely narrow before accessing
@@ -193,62 +209,27 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
         {/* Nueva sección de Métodos de pago */}
         <div className="mb-4">
           <h3 className="text-lg font-semibold mb-2">Métodos de pago</h3>
-          <Accordion type="single" collapsible>
+          {/* <Accordion type="single" collapsible>
             <AccordionItem value="transferencia">
               <AccordionTrigger>
                 <h4 className="text-md font-semibold">Transferencia</h4>
               </AccordionTrigger>
-              <AccordionContent>
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col sm:flex-row items-center gap-4 border border-gray-200 dark:border-gray-700">
-                  <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/d/da/BancoDigitaldelosTrabajadores.png"
-                    alt="Banco Digital de los Trabajadores"
-                    className="w-20 h-10 object-contain"
-                  />
-                  <div className="flex flex-col">
-                    <span className="font-bold text-gray-900 dark:text-white">Banco Digital de los Trabajadores</span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Cuenta Corriente: <b>0175 0545 9300 7754 3205</b></span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Titular: <b>Distribuidora del Centro C.A</b></span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">RIF: <b>J-50403298-0</b></span>
-                  </div>
-                </div>
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col sm:flex-row items-center gap-4 border border-gray-200 dark:border-gray-700">
-                  <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Banco_de_Venezuela_logo.svg/1280px-Banco_de_Venezuela_logo.svg.png"
-                    alt="Banco de Venezuela"
-                    className="w-20 h-10 object-contain"
-                  />
-                  <div className="flex flex-col">
-                    <span className="font-bold text-gray-900 dark:text-white">Banco de Venezuela</span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Cuenta Corriente: <b>0102-0123-45-6789012345</b></span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Titular: <b>Comercializadora y Distribuidora del Centro C.A</b></span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">RIF: <b>J-50403298-0</b></span>
-                  </div>
-                </div>
+              <AccordionContent> */}
+                  {/* Listar bancos obtenidos desde la API */}
+                  <BanksList onPaymentMethodSelect={(p) => setSelectedPayment(p)} />
 
-              </AccordionContent>
+              {/* </AccordionContent>
             </AccordionItem>
             <AccordionItem value="pago-movil">
               <AccordionTrigger>
                 <h4 className="text-md font-semibold">Pago Móvil</h4>
               </AccordionTrigger>
               <AccordionContent>
-                <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4 flex flex-col sm:flex-row items-center gap-4 gap-2 border border-gray-200 dark:border-gray-700">
-                  <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/d/da/BancoDigitaldelosTrabajadores.png"
-                    alt="Banco Digital de los Trabajadores"
-                    className="w-20 h-10 object-contain"
-                  />
-                  <div className='flex flex-col'>
-                    <span className="font-bold text-gray-900 dark:text-white">Bco. Digital de los trabajadores 0175</span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Rif: <b>J-50403298-0</b></span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Distribuidora y Comercializadora del Centro RYS CA</span>
-                    <span className="text-sm text-gray-700 dark:text-gray-300">Nro Telf: <b>0412-7666700</b></span>
-                  </div>
-                </div>
-              </AccordionContent>
+                {/* Pago Móvil: también listamos bancos para referencia */}
+                {/* <BanksList compact /> */}
+              {/* </AccordionContent>
             </AccordionItem>
-          </Accordion>
+          </Accordion> */} 
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isProcessing}>Cancelar</Button>

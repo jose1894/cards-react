@@ -157,7 +157,12 @@ export const useDashboard = () => {
     // Logic for requesting extension
   };
 
-  const handlePayDebtSubmit = async (amount: number, reference: string, description: string) => {
+  const handlePayDebtSubmit = async (
+    amount: number,
+    reference: string,
+    description: string,
+    paymentSelection?: { bankId?: number | string; accountId?: number | string; paymentMethodId?: number }
+  ) => {
     setIsProcessingPayment(true);
     try {
       if (selectedPayment) {
@@ -165,6 +170,10 @@ export const useDashboard = () => {
           amount,
           bank_reference: reference,
           description,
+          // incluir selección si viene
+          bank_id: paymentSelection?.bankId,
+          account_id: paymentSelection?.accountId,
+          payment_method_id: paymentSelection?.paymentMethodId,
         });
 
         if (result.success) {
@@ -179,7 +188,7 @@ export const useDashboard = () => {
         }
         throw new Error(result.message || 'No se pudo procesar el pago de la cuota.');
       } else {
-        return handlePayDebt(amount, reference, description);
+        return handlePayDebt(amount, reference, description, paymentSelection);
       }
     } catch (error: unknown) {
       const message = extractMessage(error);
@@ -193,14 +202,20 @@ export const useDashboard = () => {
     }
   };
 
-  const handlePayDebt = async (amount: number, reference: string, description: string) => {
+  const handlePayDebt = async (
+    amount: number,
+    reference: string,
+    description: string,
+    paymentSelection?: { bankId?: number | string; accountId?: number | string; paymentMethodId?: number }
+  ) => {
     try {
       setIsProcessingPayment(true);
       
       const { success, transaction, updatedCard, message } = await createPaymentOrder(
-        amount, 
-        reference, 
-        description
+        amount,
+        reference,
+        description,
+        paymentSelection
       );
 
       if (success && transaction && updatedCard) {

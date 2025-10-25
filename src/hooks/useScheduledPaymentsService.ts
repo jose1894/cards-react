@@ -2,6 +2,7 @@ import axiosInstance from '@/config/axiosInstance';
 import axios from 'axios';
 import { useToast } from '@/hooks/use-toast';
 import { useCallback } from 'react';
+import { useZone } from '@/contexts/useZone';
 
 export interface ScheduledPayment {
   id: number;
@@ -24,6 +25,8 @@ export interface ScheduledPayment {
 
 export const useScheduledPaymentsService = () => {
   const { toast } = useToast();
+  const { selectedZone } = useZone();
+  const zoneId = selectedZone ? String(selectedZone.id) : null;
   const endpoint = '/auth/scheduled-payments';
 
   const getScheduledPayments = useCallback(async (): Promise<ScheduledPayment[]> => {
@@ -96,9 +99,21 @@ export const useScheduledPaymentsService = () => {
     }
   }, [endpoint, toast]);
 
-  const payScheduledPayment = useCallback(async (id: number, data: Record<string, unknown>) => {
+  const payScheduledPayment = useCallback(async (
+    id: number,
+    data: Record<string, unknown>,
+    paymentSelection?: { bankId?: number | string; accountId?: number | string; paymentMethodId?: number }
+  ) => {
     try {
-      const response = await axiosInstance.post(`${endpoint}/${id}/pay`, data);
+      // Añadir zona seleccionada al payload si está disponible
+      const payload: Record<string, unknown> = { ...data, zone_id: zoneId };
+      // si se pasó paymentSelection, mapear a los campos que espera el backend
+      if (paymentSelection) {
+        if (paymentSelection.bankId !== undefined) payload.bank_id = paymentSelection.bankId;
+        if (paymentSelection.accountId !== undefined) payload.account_id = paymentSelection.accountId;
+        if (paymentSelection.paymentMethodId !== undefined) payload.payment_method_id = paymentSelection.paymentMethodId;
+      }
+      const response = await axiosInstance.post(`${endpoint}/${id}/pay`, payload);
       toast.success({ title: 'Pago de cuota procesado', description: 'El pago de la cuota se ha registrado y está en revisión.' });
       return { success: true, data: response.data.data };
     } catch (error: unknown) {
@@ -112,7 +127,7 @@ export const useScheduledPaymentsService = () => {
       toast.error({ title: 'Error al pagar cuota', description: message });
       return { success: false, message, errors };
     }
-  }, [endpoint, toast]);
+  }, [endpoint, toast, zoneId]);
 
   return {
     getScheduledPayments,
