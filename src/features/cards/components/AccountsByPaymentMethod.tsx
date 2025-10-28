@@ -21,11 +21,6 @@ export type Account = {
   [k: string]: unknown;
 };
 
-const formatAccountNumber = (num?: string | null) => {
-  if (!num) return '';
-  return String(num).replace(/\s+/g, '').replace(/(.{4})/g, '$1 ').trim();
-};
-
 type Props = {
   bankId: number | string;
   compact?: boolean;
@@ -54,7 +49,16 @@ const AccountsByPaymentMethod: React.FC<Props> = ({ bankId, compact = false, onS
       const list: Account[] = Array.isArray(payload)
         ? (payload as Account[])
         : (payload && Array.isArray(payload.data) ? (payload.data as Account[]) : []);
-      setAccounts(list || []);
+      // Filtrar por bank_id y zone_id como medida adicional en cliente
+      const zoneIdStr = String(zone_id);
+      const bankIdStr = String(bankId);
+      const filtered = (list || []).filter((a) => {
+        const aRecord = a as Record<string, unknown>;
+        const aZone = a.zone_id ?? (aRecord.zone_id as unknown);
+        const aBank = a.bank_id ?? (aRecord.bank_id as unknown) ?? (a.bank && ((a.bank as Record<string, unknown>).id as unknown));
+        return String(aZone) === zoneIdStr && String(aBank) === bankIdStr;
+      });
+      setAccounts(filtered || []);
     } catch (error: unknown) {
       let message = 'Error al cargar cuentas';
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -129,14 +133,15 @@ const AccountsByPaymentMethod: React.FC<Props> = ({ bankId, compact = false, onS
                   {/* Render detalles según tipo */}
                   {isPagoMovil ? (
                     <>
-                      <div>CI: <b>{a.account_id ?? '—'}</b></div>
+                      <div>CI/Rif: <b>{a.account_type_id}-{a.account_id ?? '—'}</b></div>
                       <div>Telefono: <b>{a.account_mobile ?? '—'}</b></div>
                     </>
                   ) : (
                     <>
-                      <div>CI: <b>{a.account_id ?? '—'}</b></div>
+                      <div>CI/Rif: <b>{a.account_type_id}-{a.account_id ?? '—'}</b></div>
+                      <div>Titular: <b>{a.account_name}</b></div>
                       {a.account_type && <div>Tipo cuenta: <b>{a.account_type}</b></div>}
-                      <div>Numero Cuenta: <b>{formatAccountNumber(a.account_number)}</b></div>
+                      <div>Numero Cuenta: <b>{a.account_number}</b></div>
                     </>
                   )}
                 </div>

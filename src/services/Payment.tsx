@@ -2,17 +2,18 @@ import { toast } from '@/hooks/use-toast';
 import axios from 'axios';
 import axiosInstance from '@/config/axiosInstance';
 import { useAuth } from '@/contexts/useAuth';
+import { useZone } from '@/contexts';
 
 
 export const PaymentService = ( ) => {
   const { user } = useAuth();
+  const { selectedZone } = useZone();
 
   const payConsumption = async (amount: number, description: string) => {
     try {
-      const response = await axiosInstance.post('/auth/pay-consumption', {
-        amount,
-        description
-      });
+      const payload: Record<string, unknown> = { amount, description, zone_id : selectedZone.id };
+      
+      const response = await axiosInstance.post('/auth/pay-consumption', payload);
 
       if (response.data.success) {
         return {
