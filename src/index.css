@@ -169,10 +169,11 @@
   margin: 0;
   padding: 0;
   z-index: 0;
-  height: 100vh;
-  width: 100vw;
+  height: 100%;
+  width: 100%;
   overflow: hidden;
-  position: fixed;
+  position: absolute; /* contained inside ThemeBackground */
+  inset: 0; /* stretch to parent */
   /* background-color: #6a0000; */
   background-color: white;
 }

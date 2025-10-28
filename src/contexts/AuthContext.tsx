@@ -1,4 +1,7 @@
 import React, { useEffect, useState, ReactNode, useCallback } from 'react';
+import { useZone } from '@/contexts/useZone';
+import { ZONES_SESSION_KEY } from '@/contexts/ZoneContext';
+import { PRESERVE_ZONE_ON_LOGOUT } from '@/config/config';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import { User } from '@/types/User';
@@ -61,6 +64,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
+  // useZone is safe to call here because ZoneProvider wraps AuthProvider in App.tsx
+  const { selectedZone } = useZone();
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -117,8 +122,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const logout = useCallback(() => {
-    localStorage.clear();
-    sessionStorage.clear();
+    // Limpiar datos de sesión y almacenamiento local.
+    if (PRESERVE_ZONE_ON_LOGOUT) {
+      // Preservar la zona seleccionada: eliminar solo claves relacionadas con auth
+      localStorage.removeItem('user');
+      localStorage.removeItem('token');
+      localStorage.removeItem('emailVerified');
+      // No tocar sessionStorage[selected_zone]
+      // Pero eliminar otras session keys si es necesario (no hacemos clear)
+    } else {
+      localStorage.clear();
+      sessionStorage.clear();
+    }
     if ('caches' in window) {
       caches.keys().then((names) => {
         for (const name of names) caches.delete(name);
@@ -163,13 +178,25 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     if (user) {
       const maybe = user as MaybeUser;
       const forceChange = parseInt(String(maybe.force_password_change || 0));
+      // Si se fuerza cambio de contraseña, garantizar navegación hacia change-password
       if (forceChange && location.pathname !== '/reset-password') {
         navigate('/change-password', { replace: true });
-      } else if (!forceChange && location.pathname === '/login') {
+        return;
+      }
+
+
+      // Si no hay zona seleccionada, dirigir a selección de zona
+      if (!selectedZone && location.pathname !== '/zones') {
+        navigate('/zones', { replace: true });
+        return;
+      }
+
+      // Si estamos en la página de login y no hay forceChange, navegar al dashboard
+      if (!forceChange && location.pathname === '/login') {
         navigate('/dashboard', { replace: true });
       }
     }
-  }, [user, navigate, location.pathname]);
+  }, [user, navigate, location.pathname, selectedZone]);
 
   const checkEmailVerification = async (): Promise<boolean> => {
     try {
@@ -215,10 +242,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         localStorage.setItem('user', JSON.stringify(userData));
         if (response.data.token) localStorage.setItem('token', response.data.token);
         setUser(userData);
-  const maybe = userData as MaybeUser;
-  setEmailVerifiedState(!!maybe.email_verified_at);
-  localStorage.setItem('emailVerified', String(!!maybe.email_verified_at));
-  toast.success({ title: 'Inicio de sesión exitoso', description: `Bienvenido/a de nuevo, ${maybe.full_name ?? ''}` });
+        const maybe = userData as MaybeUser;
+        setEmailVerifiedState(!!maybe.email_verified_at);
+        localStorage.setItem('emailVerified', String(!!maybe.email_verified_at));
+        toast.success({ title: 'Inicio de sesión exitoso', description: `Bienvenido/a de nuevo, ${maybe.full_name ?? ''}` });
+        // Redirección inmediata: si no hay zona seleccionada en sessionStorage, forzar selección
+        const storedZone = sessionStorage.getItem(ZONES_SESSION_KEY);
+        if (!storedZone) {
+          navigate('/zones', { replace: true });
+        } else {
+          navigate('/dashboard', { replace: true });
+        }
         return true;
       }
       throw new Error('Respuesta inválida del servidor');
@@ -248,6 +282,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setUser(userData);
         setEmailVerifiedState(false);
         localStorage.setItem('emailVerified', 'false');
+        // Después del registro, dirigir a selección de zona si no existe
+        const storedZone = sessionStorage.getItem(ZONES_SESSION_KEY);
+        if (!storedZone) {
+          navigate('/zones', { replace: true });
+        } else {
+          navigate('/dashboard', { replace: true });
+        }
         return { success: true, message: 'Por favor verifica tu email para continuar.' };
       }
       throw new Error('Respuesta inválida del servidor');

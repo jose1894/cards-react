@@ -1,9 +1,11 @@
 import { toast } from '@/hooks/use-toast';
 import axiosInstance from '@/config/axiosInstance';
 import { useAuth } from '@/contexts/useAuth';
+import { useZone } from '@/contexts/useZone';
 
 export const usePaymentService = () => {
   const { user } = useAuth();
+  const { selectedZone } = useZone();
 
   const extractAxiosMessage = (err: unknown) => {
     try {
@@ -21,7 +23,8 @@ export const usePaymentService = () => {
     try {
       const response = await axiosInstance.post('/auth/pay-consumption', {
         amount,
-        description
+        description,
+        zone_id: selectedZone?.id ?? null,
       });
 
       if (response.data.success) {
@@ -42,13 +45,25 @@ export const usePaymentService = () => {
     }
   };
 
-  const createPaymentOrder = async (amount: number, reference: string, description: string) => {
+  const createPaymentOrder = async (
+    amount: number,
+    reference: string,
+    description: string,
+    paymentSelection?: { bankId?: number | string; accountId?: number | string; paymentMethodId?: number }
+  ) => {
     try {
-      const response = await axiosInstance.post('/auth/pay-income', {
+      const payload: Record<string, unknown> = {
         amount,
         bank_reference: reference,
-        description
-      });
+        description,
+        zone_id: selectedZone?.id ?? null,
+      };
+      if (paymentSelection) {
+        if (paymentSelection.bankId) payload.bank_id = paymentSelection.bankId;
+        if (paymentSelection.accountId) payload.account_id = paymentSelection.accountId;
+        if (paymentSelection.paymentMethodId) payload.payment_method_id = paymentSelection.paymentMethodId;
+      }
+      const response = await axiosInstance.post('/auth/pay-income', payload);
 
       if (response.data.success) {
         return {

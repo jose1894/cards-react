@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
-import { AuthProvider, useAuth } from "@/contexts";
+import { AuthProvider, useAuth, ZoneProvider, useZone } from "@/contexts";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
@@ -17,6 +17,7 @@ import EmailVerified from "./pages/EmailVerified";
 import PasswordRecovery from "./pages/PasswordRecovery";
 import ResetPassword from "./pages/ResetPassword";
 import HomePage from "./pages/HomePage"; // Nueva página de inicio
+import Zones from "./pages/Zones";
 import { CardProvider } from "./contexts/CardContext";
 import ChangePassword from "./pages/ChangePassword";
 import AboutUs from "./pages/AboutUs";
@@ -30,14 +31,16 @@ const queryClient = new QueryClient();
 // Componente para manejar la lógica de la ruta raíz
 const RootRouteElement = () => {
   const { isAuthenticated, isLoading } = useAuth(); // Asume que useAuth provee isLoading
+  const { selectedZone, loading: zoneLoading } = useZone();
 
-  if (isLoading) {
-    // Puedes mostrar un spinner de carga global o un componente esqueleto aquí
+  if (isLoading || zoneLoading) {
     return <div className="flex justify-center items-center min-h-screen">Cargando...</div>;
   }
 
-  // Siempre muestra HomePage para la ruta raíz.
-  // El Navbar dentro de HomePage se adaptará si el usuario está logueado.
+  if (!selectedZone) {
+    return <Navigate to="/zones" replace />;
+  }
+
   return <HomePage />;
 };
 
@@ -47,11 +50,13 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        {/* AuthProvider debe envolver las rutas que usan useAuth */}
-        <AuthProvider>
-          <CardProvider>
-          <SidebarProvider>
+        {/* ZoneProvider debe envolver AuthProvider para que Auth pueda acceder a la zona seleccionada */}
+        <ZoneProvider>
+          <AuthProvider>
+            <CardProvider>
+              <SidebarProvider>
             <Routes>
+              <Route path="/zones" element={<Zones />} />
               <Route path="/" element={<RootRouteElement />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
@@ -74,9 +79,10 @@ const App = () => (
               {/* Ruta 404 */}
               <Route path="*" element={<NotFound />} />
             </Routes>
-          </SidebarProvider>
-          </CardProvider>
-        </AuthProvider>
+              </SidebarProvider>
+            </CardProvider>
+          </AuthProvider>
+        </ZoneProvider>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

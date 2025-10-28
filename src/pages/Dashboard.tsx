@@ -75,7 +75,6 @@ const Dashboard = () => {
   };
 
   const { isBlocked, statusLevel, daysRemaining, formattedDueAmount, penalty_fee, late_since } = useCardStatus(cardData);
-
   return (
     <div className="min-h-screen bg-background flex">
       {/* Sidebar para desktop */}
