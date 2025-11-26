@@ -36,6 +36,7 @@ interface DashboardContentProps {
   isRequesting: boolean;
   isPaying: boolean;
   handlePayScheduledPayment: (payment: ScheduledPayment) => void;
+  handleOpenPayGroup: (payments: ScheduledPayment[]) => void;
   setShowExtensionDialog: (show: boolean) => void;
   setShowPayConsumptionDialog: (show: boolean) => void;
   setShowPayDebtDialog: (show: boolean) => void;
@@ -60,6 +61,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
   isRequesting,
   isPaying,
   handlePayScheduledPayment,
+  handleOpenPayGroup,
   setShowExtensionDialog,
   setShowPayConsumptionDialog,
   setShowPayDebtDialog,
@@ -83,6 +85,22 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
 
   if (activeCard) {
     const unpaidPayments = scheduledPayments.filter(p => p.status !== 'paid');
+
+    // Agrupar pagos por fecha (YYYY-MM-DD) y totalizar montos
+    const groupedByDate = Object.values(
+      unpaidPayments.reduce<Record<string, { dueDate: string; payments: ScheduledPayment[]; totalRemaining: number; totalBs: number }>>((acc, p) => {
+        const dateKey = new Date(p.due_date).toISOString().split('T')[0];
+        if (!acc[dateKey]) {
+          acc[dateKey] = { dueDate: dateKey, payments: [], totalRemaining: 0, totalBs: 0 };
+        }
+        acc[dateKey].payments.push(p);
+        acc[dateKey].totalRemaining += Number(p.remaining_amount || 0);
+        if (p.amount_bs) acc[dateKey].totalBs += Number(p.amount_bs || 0);
+        return acc;
+      }, {})
+    ).sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
+
+    // Para pagar un grupo, delegamos al handler provisto por el hook padre
     return (
       <>
         <CreditCard 
@@ -144,49 +162,64 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
 
         {/* Fechas de Pago */}
         <div className="mt-6 mx-auto flex overflow-x-auto space-x-4 pb-4 px-4 max-h-[80vh] max-w-[1200px]">
-          {unpaidPayments.length > 0 ? (
-            unpaidPayments.map((payment) => (
-              <div key={payment.id} className="bg-white p-4 rounded-lg shadow-lg flex flex-col flex-shrink-0 w-[280px] sm:w-[300px]">
+          {groupedByDate.length > 0 ? (
+            groupedByDate.map(group => (
+              <div key={group.dueDate} className="bg-white p-4 rounded-lg shadow-lg flex flex-col flex-shrink-0 w-[320px] sm:w-[340px]">
                 <div className="flex justify-between items-center">
                   <span className="text-sm text-muted-foreground">Próximo Pago</span>
-                  <span 
-                    className={`px-2 py-1 text-xs font-medium rounded-full ${
-                      payment.status === 'late' ? 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-200' : 
-                      payment.status === 'paid' ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-200' : 
-                      'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-200'
-                    }`}
-                  >
-                    {payment.status === 'late' ? 'Atrasado' : payment.status === 'paid' ? 'Pagado' : 'Pendiente'}
-                  </span>
                 </div>
                 <div className="mt-1">
-                  <p className="text-2xl font-semibold">${Math.abs(payment.remaining_amount).toFixed(2)}</p>
-                  {payment.amount_bs && (
+                  <p className="text-2xl font-semibold">${Math.abs(group.totalRemaining).toFixed(2)}</p>
+                  {group.totalBs > 0 && (
                     <p className="text-sm text-muted-foreground">
-                      Equivalente a Bs. {Math.abs(payment.amount_bs).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      Equivalente a Bs. {Math.abs(group.totalBs).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </p>
                   )}
                 </div>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Fecha pago: {new Date(new Date(payment.due_date).getTime() + 12 * 60 * 60 * 1000).toLocaleDateString('es-ES', {
-                                          day: '2-digit',
-                                          month: '2-digit',
-                                          year: 'numeric',
-                                        })}
+                  Fecha pago: {new Date(new Date(group.dueDate).getTime() + 12 * 60 * 60 * 1000).toLocaleDateString('es-ES', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                  })}
                 </p>
+
+                {/* Detalle: listar cada scheduled payment del grupo */}
+                <div className="mt-3 space-y-2">
+                  {group.payments.map(p => (
+                    <div key={p.id} className="flex items-center justify-between text-sm text-muted-foreground">
+                      <div>
+                        <div>{p.description || 'Cuota'}</div>
+                        <div className="text-xs">${Math.abs(p.remaining_amount).toFixed(2)}</div>
+                      </div>
+                      <div className="text-xs">
+                        <span
+                          className={`px-2 py-1 text-xs font-medium rounded-full ${
+                            (p.status === 'late') ? 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-200' :
+                            (p.status === 'paid') ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-200' :
+                            'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-200'
+                          }`}
+                        >
+                          {p.status === 'late' ? 'Atrasado' : p.status === 'paid' ? 'Pagado' : 'Pendiente'}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
                 <div className="mt-auto pt-4">
                   <Button
-                    onClick={() => handlePayScheduledPayment(payment)}
+                    onClick={() => handleOpenPayGroup(group.payments)}
                     className="w-full"
                     variant="default"
                     size="sm"
                     disabled={
-                      payment.status === 'paid' ||
                       isPaying ||
-                      payment?.payment_records.some(
-                        record =>
-                          record.scheduled_payment_id === payment.id &&
-                          record.status === 'pending'
+                      group.payments.every(p => p.status === 'paid') ||
+                      group.payments.some(
+                        p => p.payment_records && p.payment_records.some(
+                          record => record.scheduled_payment_id === p.id && record.status === 'pending'
+                        )
                       )
                     }
                   >
@@ -196,7 +229,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
                         Pagando...
                       </>
                     ) : (
-                      "Pagar"
+                      `Pagar (${group.payments.length})`
                     )}
                   </Button>
                 </div>

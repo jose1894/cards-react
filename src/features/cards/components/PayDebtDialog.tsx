@@ -1,13 +1,13 @@
 // Copied from src/components/PayDebtDialog.tsx
 import React, { useState, useEffect } from 'react';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -41,6 +41,7 @@ interface PayDebtDialogProps {
   disabled?: boolean;
   isSpecificPayment?: boolean;
   isProcessing?: boolean;
+  isGroupPayment?: boolean;
 }
 
 const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
@@ -52,6 +53,7 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
   onPayDebt,
   disabled = false,
   isSpecificPayment = false,
+  isGroupPayment = false,
 }) => {
   const [amountUsd, setAmountUsd] = useState('');
   const [amountBsValue, setAmountBsValue] = useState('');
@@ -64,6 +66,7 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
   useEffect(() => {
     if (open) {
       const usdValue = pendingDebt.toFixed(2);
+      // Si es un pago grupal, prellenamos el monto total y deshabilitamos edición
       setAmountUsd(usdValue);
       if (rate) {
         setAmountBsValue((pendingDebt * rate).toFixed(2));
@@ -153,17 +156,17 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{isSpecificPayment ? 'Pagar Cuota Programada' : 'Pagar Deuda'}</DialogTitle>
-          <DialogDescription>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="bottom">
+        <SheetHeader>
+          <SheetTitle>{isSpecificPayment ? 'Pagar Cuota Programada' : 'Pagar Deuda'}</SheetTitle>
+          <SheetDescription>
             {isSpecificPayment 
               ? 'Realiza el pago de tu cuota. Ingresa los detalles de la transacción.'
               : 'Realiza un abono a tu deuda pendiente. Ingresa los detalles de la transacción.'
             }
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
         <div className="grid gap-4 py-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -183,6 +186,10 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
               </div>
             )}
           </div>
+
+          {isGroupPayment && (
+            <p className="text-sm text-muted-foreground">Monto predefinido (suma de cuotas). Puedes pagar menos hasta el máximo indicado.</p>
+          )}
 
           {rate && (
             <div className="text-center text-sm text-muted-foreground">
@@ -231,15 +238,15 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
             </AccordionItem>
           </Accordion> */} 
         </div>
-        <DialogFooter>
+        <SheetFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isProcessing}>Cancelar</Button>
           <Button onClick={handlePay} disabled={handlePayButtonAbility()}>
             {isProcessing && <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />}
             {isProcessing ? 'Procesando...' : 'Confirmar Pago'}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 };
 

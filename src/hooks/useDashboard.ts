@@ -35,6 +35,7 @@ export const useDashboard = () => {
   const [paymentRecords, setPaymentRecords] = useState<PaymentRecord[]>([]);
   const [loadingPayments, setLoadingPayments] = useState(true);
   const [selectedPayment, setSelectedPayment] = useState<ScheduledPayment | null>(null);
+  const [selectedScheduledPaymentsGroup, setSelectedScheduledPaymentsGroup] = useState<ScheduledPayment[] | null>(null);
   const { user } = useAuth();
   // Use hooks wrappers for services so hooks are called at top-level
   const { getRequests, cardRequest } = useRequestCard();
@@ -153,6 +154,12 @@ export const useDashboard = () => {
     setShowPayDebtDialog(true);
   };
 
+  const handleOpenPayGroup = (payments: ScheduledPayment[]) => {
+    setSelectedScheduledPaymentsGroup(payments);
+    // Reuse the same dialog for group payments
+    setShowPayDebtDialog(true);
+  };
+
   const handleRequestExtension = (amount: number) => {
     // Logic for requesting extension
   };
@@ -165,6 +172,35 @@ export const useDashboard = () => {
   ) => {
     setIsProcessingPayment(true);
     try {
+      // Si hay un grupo seleccionado, procesar cada cuota por separado
+      if (selectedScheduledPaymentsGroup && selectedScheduledPaymentsGroup.length > 0) {
+        for (const sp of selectedScheduledPaymentsGroup) {
+          // usar el remaining_amount individual para cada cuota
+          const amt = Math.abs(Number(sp.remaining_amount || 0));
+          const result = await payScheduledPayment(sp.id, {
+            amount: amt,
+            bank_reference: reference,
+            description,
+            bank_id: paymentSelection?.bankId,
+            account_id: paymentSelection?.accountId,
+            payment_method_id: paymentSelection?.paymentMethodId,
+          });
+
+          if (!result || !result.success) {
+            throw new Error(result?.message || `Error al pagar la cuota ${sp.id}`);
+          }
+        }
+
+        toast.success({
+          title: 'Pagos procesados',
+          description: 'Tus pagos programados han sido procesados y están en revisión.'
+        });
+        await refreshCards();
+        const payments = await getScheduledPayments();
+        setScheduledPayments(payments);
+        return { success: true };
+      }
+
       if (selectedPayment) {
         const result = await payScheduledPayment(selectedPayment.id, {
           amount,
@@ -349,6 +385,7 @@ export const useDashboard = () => {
     if (!isOpen) {
       setTimeout(() => {
         setSelectedPayment(null);
+        setSelectedScheduledPaymentsGroup(null);
       }, 300);
     }
   };
@@ -384,9 +421,11 @@ export const useDashboard = () => {
     toggleMobileSidebar,
     handleCardRequest,
     handlePayScheduledPayment,
+    handleOpenPayGroup,
     handleRequestExtension,
     handlePayDebtSubmit,
     handlePayConsumption,
     handlePayDebtDialogChange,
+    selectedScheduledPaymentsGroup,
   };
 };
