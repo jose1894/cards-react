@@ -46,20 +46,18 @@ const Dashboard = () => {
     paymentRecords,
     loadingPayments,
     selectedPayment,
-    selectedScheduledPaymentsGroup,
     user,
     isSidebarCollapsed,
     isMobileSidebarOpen,
     toggleMobileSidebar,
     handleCardRequest,
     handlePayScheduledPayment,
-    handleOpenPayGroup,
     handleRequestExtension,
+    handlePayScheduledGroup,
     handlePayDebtSubmit,
     handlePayConsumption,
     handlePayDebtDialogChange,
   } = useDashboard();
-  
   
   const isMobile = useMediaQuery('(max-width: 768px)');
 
@@ -133,7 +131,7 @@ const Dashboard = () => {
               isRequesting={isRequesting}
               isPaying={isProcessingPayment}
               handlePayScheduledPayment={handlePayScheduledPayment}
-              handleOpenPayGroup={handleOpenPayGroup}
+                handlePayScheduledGroup={handlePayScheduledGroup}
               setShowExtensionDialog={setShowExtensionDialog}
               setShowPayConsumptionDialog={setShowPayConsumptionDialog}
               setShowPayDebtDialog={setShowPayDebtDialog}
@@ -204,15 +202,14 @@ const Dashboard = () => {
           <PayDebtDialog 
             open={showPayDebtDialog} 
             onOpenChange={handlePayDebtDialogChange}
-            pendingDebt={selectedScheduledPaymentsGroup ? Math.abs(selectedScheduledPaymentsGroup.reduce((s, p) => s + Number(p.remaining_amount || 0), 0)) : (selectedPayment ? Math.abs(selectedPayment.remaining_amount) : pendingDebt)}
+            pendingDebt={selectedPayment ? Math.abs(selectedPayment.remaining_amount) : pendingDebt}
             rate={selectedPayment?.rate}
             amountBs={selectedPayment?.amount_bs ? Math.abs(selectedPayment.amount_bs) : undefined}
             availableBalance={availableBalance}
             onPayDebt={handlePayDebtSubmit}
             // disabled={!activeCard || activeCard.status !== 'active'}
             disabled={false}
-            isSpecificPayment={!!(selectedPayment || selectedScheduledPaymentsGroup)}
-            isGroupPayment={!!selectedScheduledPaymentsGroup}
+            isSpecificPayment={!!selectedPayment}
             isProcessing={isProcessingPayment}
           />
           

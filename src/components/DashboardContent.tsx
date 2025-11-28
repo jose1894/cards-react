@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import CreditCard from '@/features/cards/components/CreditCard';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import {
   Loader2Icon
 } from 'lucide-react';
 import { type ScheduledPayment } from '@/services/ScheduledPaymentsService.tsx';
+import PayDebtOffcanvas from '@/features/cards/components/PayDebtOffcanvas';
 import CardStatusBadge from '@/features/cards/components/CardStatusBadge';
 import { BlockedCardAlert } from '@/features/cards/components/cardStatus/BlockedCardAlert';
 import { GracePeriodCounter } from '@/features/cards/components/cardStatus/GracePeriodCounter';
@@ -36,7 +37,6 @@ interface DashboardContentProps {
   isRequesting: boolean;
   isPaying: boolean;
   handlePayScheduledPayment: (payment: ScheduledPayment) => void;
-  handleOpenPayGroup: (payments: ScheduledPayment[]) => void;
   setShowExtensionDialog: (show: boolean) => void;
   setShowPayConsumptionDialog: (show: boolean) => void;
   setShowPayDebtDialog: (show: boolean) => void;
@@ -47,6 +47,13 @@ interface DashboardContentProps {
   formattedDueAmount: string;
   penaltyFee?: number;
   lateSince: string;
+  handlePayScheduledGroup: (
+    payments: ScheduledPayment[],
+    amount: number,
+    reference: string,
+    description: string,
+    paymentSelection?: { bankId?: number | string; accountId?: number | string; paymentMethodId?: number }
+  ) => Promise<unknown>;
 }
 
 export const DashboardContent: React.FC<DashboardContentProps> = ({
@@ -61,7 +68,6 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
   isRequesting,
   isPaying,
   handlePayScheduledPayment,
-  handleOpenPayGroup,
   setShowExtensionDialog,
   setShowPayConsumptionDialog,
   setShowPayDebtDialog,
@@ -72,6 +78,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
   formattedDueAmount,
   penaltyFee,
   lateSince,
+  handlePayScheduledGroup,
 }) => {
 
   if (cardsLoading) {
@@ -100,7 +107,8 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
       }, {})
     ).sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
 
-    // Para pagar un grupo, delegamos al handler provisto por el hook padre
+    const [offcanvasOpen, setOffcanvasOpen] = useState(false);
+    const [selectedGroup, setSelectedGroup] = useState<null | { dueDate: string; payments: ScheduledPayment[]; totalRemaining: number; totalBs: number }>(null);
     return (
       <>
         <CreditCard 
@@ -200,44 +208,62 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
                             'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-200'
                           }`}
                         >
-                          {p.status === 'late' ? 'Atrasado' : p.status === 'paid' ? 'Pagado' : 'Pendiente'}
+                          {p.status === 'late' ? 'Atrasado' : p.status === 'partial' ? 'Parcial' : p.status === 'paid' ? 'Pagado':'Pendiente'}
                         </span>
                       </div>
                     </div>
                   ))}
                 </div>
 
-                <div className="mt-auto pt-4">
-                  <Button
-                    onClick={() => handleOpenPayGroup(group.payments)}
-                    className="w-full"
-                    variant="default"
-                    size="sm"
-                    disabled={
-                      isPaying ||
-                      group.payments.every(p => p.status === 'paid') ||
-                      group.payments.some(
-                        p => p.payment_records && p.payment_records.some(
-                          record => record.scheduled_payment_id === p.id && record.status === 'pending'
-                        )
+              <div className="mt-auto pt-4">
+                <Button
+                  onClick={() => { setSelectedGroup(group); setOffcanvasOpen(true); }}
+                  className="w-full"
+                  variant="default"
+                  size="sm"
+                  disabled={
+                    isPaying ||
+                    group.payments.every(p => p.status === 'paid') ||
+                    group.payments.some(
+                      p => p.payment_records && p.payment_records.some(
+                        record => record.scheduled_payment_id === p.id && record.status === 'pending'
                       )
-                    }
-                  >
-                    {isPaying ? (
-                      <>
-                        <Loader2Icon className="h-4 w-4 animate-spin mr-2" />
-                        Pagando...
-                      </>
-                    ) : (
-                      `Pagar (${group.payments.length})`
-                    )}
-                  </Button>
-                </div>
+                    )
+                  }
+                >
+                  {isPaying ? (
+                    <>
+                      <Loader2Icon className="h-4 w-4 animate-spin mr-2" />
+                      Pagando...
+                    </>
+                  ) : (
+                    `Pagar (${group.payments.length})`
+                  )}
+                </Button>
+              </div>
               </div>
             ))
           ) : (
             <div className="w-full text-center text-muted-foreground py-4">No hay pagos programados pendientes.</div>
           )}
+
+        {/* Offcanvas para pagar grupo de cuotas */}
+        {selectedGroup && (
+          <PayDebtOffcanvas
+            open={offcanvasOpen}
+            onOpenChange={setOffcanvasOpen}
+            pendingDebt={selectedGroup.totalRemaining}
+            rate={selectedGroup.payments[0]?.rate}
+            amountBs={selectedGroup.totalBs}
+            availableBalance={availableBalance}
+            onPayDebt={(amount, reference, description, paymentSelection) =>
+              handlePayScheduledGroup(selectedGroup.payments, amount, reference, description, paymentSelection)
+            }
+            disabled={false}
+            isSpecificPayment={true}
+            isProcessing={isPaying}
+          />
+        )}
         </div>
 
         <div className="flex flex-col sm:flex-row justify-between gap-2 mt-8 px-2">
