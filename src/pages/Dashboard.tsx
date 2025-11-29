@@ -272,6 +272,7 @@ const Dashboard = () => {
                   variant="outline"
                   onClick={() => setShowPayConsumptionDialog(false)}
                   disabled={isProcessingPayment}
+                  className="bg-red-500 hover:bg-red-600 text-white border-0 mr-2"
                 >
                   Cancelar
                 </Button>

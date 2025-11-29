@@ -39,7 +39,15 @@ export default function PaymentsByZoneView({ zone, isPaying, availableBalance, o
                 {g.totalBs > 0 && (
                   <p className="text-sm text-muted-foreground mt-1">Equivalente a Bs. <span className="font-medium">{g.totalBs.toLocaleString('es-VE', { minimumFractionDigits: 2 })}</span></p>
                 )}
-                <p className="text-xs text-muted-foreground mt-2">Fecha pago: <span className="font-medium">{new Date(g.dueDate).toLocaleDateString()}</span></p>
+                <p className="text-xs text-muted-foreground mt-2">
+                  Fecha pago: <span className="font-medium">
+                    {(
+                      () => { 
+                        const d = new Date(g.dueDate); 
+                        d.setDate(d.getDate() + 1);
+                        return d.toLocaleDateString(); 
+                    })()}</span>
+                </p>
               </div>
               <div className="flex flex-col items-end">
                 <div className="text-sm text-muted-foreground">Cuota</div>

@@ -232,7 +232,12 @@ const PayDebtDialog: React.FC<PayDebtDialogProps> = ({
           </Accordion> */} 
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isProcessing}>Cancelar</Button>
+          <Button 
+            variant="outline" 
+            onClick={() => onOpenChange(false)} 
+            disabled={isProcessing}
+            className="bg-red-500 hover:bg-red-600 text-white border-0 mr-2"
+          >Cancelar</Button>
           <Button onClick={handlePay} disabled={handlePayButtonAbility()}>
             {isProcessing && <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />}
             {isProcessing ? 'Procesando...' : 'Confirmar Pago'}

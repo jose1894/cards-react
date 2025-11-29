@@ -130,15 +130,18 @@ const PayDebtOffcanvas: React.FC<PayDebtOffcanvasProps> = ({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent>
-        <DrawerHeader>
+      <DrawerContent className="flex flex-col h-full">
+        <DrawerHeader className="sticky top-0 bg-white z-10">
           <DrawerTitle>{isSpecificPayment ? 'Pagar Cuota Programada' : 'Pagar Deuda'}</DrawerTitle>
           <DrawerDescription>
             {isSpecificPayment ? 'Realiza el pago de tu cuota. Ingresa los detalles de la transacción.' : 'Realiza un abono a tu deuda pendiente.'}
           </DrawerDescription>
         </DrawerHeader>
 
-        <div className="grid gap-4 py-4 px-4">
+        <div className="flex-1 overflow-auto py-4 px-4">
+          <div className="max-w-full">
+          {/* Content area is scrollable when needed */}
+          
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="amountUsd">Monto (USD)</Label>
@@ -181,11 +184,16 @@ const PayDebtOffcanvas: React.FC<PayDebtOffcanvasProps> = ({
             <h3 className="text-lg font-semibold mb-2">Métodos de pago</h3>
             <BanksList onPaymentMethodSelect={(p) => setSelectedPayment(p)} />
           </div>
+          </div>
         </div>
-
-        <DrawerFooter>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isProcessing}>Cancelar</Button>
+        <DrawerFooter className="sticky bottom-0 bg-white z-10 border-t">
+          <div className="flex gap-2 py-3">
+            <Button 
+              variant="outline" 
+              onClick={() => onOpenChange(false)} 
+              disabled={isProcessing}
+              className="bg-red-600 hover:bg-red-500 text-white hover:text-white border-0 mr-2"
+              >Cancelar</Button>
             <Button onClick={handlePay} disabled={handlePayButtonAbility()}>
               {isProcessing && <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />}
               {isProcessing ? 'Procesando...' : 'Confirmar Pago'}
