@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import CreditCard from '@/features/cards/components/CreditCard';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,10 @@ import {
   Loader2Icon
 } from 'lucide-react';
 import { type ScheduledPayment } from '@/services/ScheduledPaymentsService.tsx';
+import PayDebtOffcanvas from '@/features/cards/components/PayDebtOffcanvas';
+import PaymentsByZoneTabs from '@/features/cards/components/PaymentsByZoneTabs';
+import ZoneTabs from '@/features/cards/components/PaymentsByZoneTabs/ZoneTabs';
+import { useZone } from '@/contexts';
 import CardStatusBadge from '@/features/cards/components/CardStatusBadge';
 import { BlockedCardAlert } from '@/features/cards/components/cardStatus/BlockedCardAlert';
 import { GracePeriodCounter } from '@/features/cards/components/cardStatus/GracePeriodCounter';
@@ -46,6 +50,13 @@ interface DashboardContentProps {
   formattedDueAmount: string;
   penaltyFee?: number;
   lateSince: string;
+  handlePayScheduledGroup: (
+    payments: ScheduledPayment[],
+    amount: number,
+    reference: string,
+    description: string,
+    paymentSelection?: { bankId?: number | string; accountId?: number | string; paymentMethodId?: number }
+  ) => Promise<unknown>;
 }
 
 export const DashboardContent: React.FC<DashboardContentProps> = ({
@@ -70,8 +81,15 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
   formattedDueAmount,
   penaltyFee,
   lateSince,
+  handlePayScheduledGroup,
 }) => {
-
+  // get zones from context early so it's available in all branches
+  const { zones } = useZone();
+  // controlled selected zone id for ZoneTabs (leave undefined to use ZoneTabs default)
+  const [selectedZoneId, setSelectedZoneId] = useState<number | string | null | undefined>(undefined);
+  // offcanvas and selected group state must be declared at top-level to keep hooks order stable
+  const [offcanvasOpen, setOffcanvasOpen] = useState(false);
+  const [selectedGroup, setSelectedGroup] = useState<null | { dueDate: string; payments: ScheduledPayment[]; totalRemaining: number; totalBs: number }>(null);
   if (cardsLoading) {
     return (
       <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
@@ -82,7 +100,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
   }
 
   if (activeCard) {
-    const unpaidPayments = scheduledPayments.filter(p => p.status !== 'paid');
+    
     return (
       <>
         <CreditCard 
@@ -123,87 +141,39 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
         {statusLevel && statusLevel.includes('late_') && daysRemaining > 0 && (
           <GracePeriodCounter endDate={activeCard.grace_period_end} />
         )}
-        {statusLevel === 'late_level_2' && (
-          <CreditLimitReducedAlert 
-            originalLimit={activeCard.credit_limit_original || 0}
-            currentLimit={activeCard.credit_limit}
+        <div className="mt-6">
+          {/* Zona tabs rendered in DashboardContent for quick access */}
+          <h2 className="mb-2 text-2xl font-semibold w-full text-center">Cuotas Agrupadas por Zonas</h2>
+          <ZoneTabs
+            zones={zones}
+            scheduledPayments={scheduledPayments}
+            isPaying={isPaying}
+            availableBalance={availableBalance}
+            onOpenGroup={(group) => {
+              setSelectedGroup(group);
+              setOffcanvasOpen(true);
+            }}
+            value={selectedZoneId !== undefined && selectedZoneId !== null ? String(selectedZoneId) : undefined}
+            onValueChange={(val) => setSelectedZoneId(val)}
+            defaultValue={selectedZoneId !== undefined && selectedZoneId !== null ? String(selectedZoneId) : undefined}
           />
-        )}
-        {activeCard.status === 'cancelled' && <CancelledCardAlert />}
-        {/* {penaltyFee && penaltyFee > 0 && (
-          <PenaltyFeeNotice penaltyFee={penaltyFee} />
-        )} */}
 
-        {/* Tasa BCV */}
-        {scheduledPayments.length > 0 && scheduledPayments[0].rate && (
-          <div className="mt-4 px-2 text-center text-2xl">
-            <span className="text-muted-foreground">Tasa BCV actual: </span>
-            <span className="font-semibold">{scheduledPayments[0].rate.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs/$</span>
-          </div>
-        )}
-
-        {/* Fechas de Pago */}
-        <div className="mt-6 mx-auto flex overflow-x-auto space-x-4 pb-4 px-4 max-h-[80vh] max-w-[1200px]">
-          {unpaidPayments.length > 0 ? (
-            unpaidPayments.map((payment) => (
-              <div key={payment.id} className="bg-white p-4 rounded-lg shadow-lg flex flex-col flex-shrink-0 w-[280px] sm:w-[300px]">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Próximo Pago</span>
-                  <span 
-                    className={`px-2 py-1 text-xs font-medium rounded-full ${
-                      payment.status === 'late' ? 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-200' : 
-                      payment.status === 'paid' ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-200' : 
-                      'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-200'
-                    }`}
-                  >
-                    {payment.status === 'late' ? 'Atrasado' : payment.status === 'paid' ? 'Pagado' : 'Pendiente'}
-                  </span>
-                </div>
-                <div className="mt-1">
-                  <p className="text-2xl font-semibold">${Math.abs(payment.remaining_amount).toFixed(2)}</p>
-                  {payment.amount_bs && (
-                    <p className="text-sm text-muted-foreground">
-                      Equivalente a Bs. {Math.abs(payment.amount_bs).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </p>
-                  )}
-                </div>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Fecha pago: {new Date(new Date(payment.due_date).getTime() + 12 * 60 * 60 * 1000).toLocaleDateString('es-ES', {
-                                          day: '2-digit',
-                                          month: '2-digit',
-                                          year: 'numeric',
-                                        })}
-                </p>
-                <div className="mt-auto pt-4">
-                  <Button
-                    onClick={() => handlePayScheduledPayment(payment)}
-                    className="w-full"
-                    variant="default"
-                    size="sm"
-                    disabled={
-                      payment.status === 'paid' ||
-                      isPaying ||
-                      payment?.payment_records.some(
-                        record =>
-                          record.scheduled_payment_id === payment.id &&
-                          record.status === 'pending'
-                      )
-                    }
-                  >
-                    {isPaying ? (
-                      <>
-                        <Loader2Icon className="h-4 w-4 animate-spin mr-2" />
-                        Pagando...
-                      </>
-                    ) : (
-                      "Pagar"
-                    )}
-                  </Button>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="w-full text-center text-muted-foreground py-4">No hay pagos programados pendientes.</div>
+          {/* Offcanvas para pagar grupo de cuotas */}
+          {selectedGroup && (
+            <PayDebtOffcanvas
+              open={offcanvasOpen}
+              onOpenChange={setOffcanvasOpen}
+              pendingDebt={selectedGroup.totalRemaining}
+              rate={selectedGroup.payments[0]?.rate}
+              amountBs={selectedGroup.totalBs}
+              availableBalance={availableBalance}
+              onPayDebt={(amount, reference, description, paymentSelection) =>
+                handlePayScheduledGroup(selectedGroup.payments, amount, reference, description, paymentSelection)
+              }
+              disabled={false}
+              isSpecificPayment={true}
+              isProcessing={isPaying}
+            />
           )}
         </div>
 

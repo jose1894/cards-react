@@ -202,6 +202,59 @@ export const useDashboard = () => {
     }
   };
 
+  const handlePayScheduledGroup = async (
+    payments: ScheduledPayment[],
+    amount: number,
+    reference: string,
+    description: string,
+    paymentSelection?: { bankId?: number | string; accountId?: number | string; paymentMethodId?: number }
+  ) => {
+    setIsProcessingPayment(true);
+    try {
+      // Distribuir el `amount` entre las cuotas en orden (más antiguo → más reciente).
+      let remainingToAllocate = Math.round((Number(amount) || 0) * 100) / 100;
+
+      // Clonar y ordenar por due_date asc
+      const paymentsOrdered = [...payments].sort((a, b) => new Date(a.due_date).getTime() - new Date(b.due_date).getTime());
+
+      for (const p of paymentsOrdered) {
+        if (remainingToAllocate <= 0) break;
+
+        const due = Math.round((Number(p.remaining_amount || 0)) * 100) / 100;
+        if (due <= 0) continue;
+
+        const payAmount = Math.round(Math.min(remainingToAllocate, due) * 100) / 100;
+
+        const result = await payScheduledPayment(p.id, {
+          amount: payAmount,
+          bank_reference: reference,
+          description,
+          bank_id: paymentSelection?.bankId,
+          account_id: paymentSelection?.accountId,
+          payment_method_id: paymentSelection?.paymentMethodId,
+        });
+
+        if (!result || !result.success) {
+          throw new Error(result?.message || `Error procesando pago de cuota ${p.id}`);
+        }
+
+        remainingToAllocate = Math.round((remainingToAllocate - payAmount) * 100) / 100;
+      }
+
+      toast.success({ title: 'Pagos procesados', description: 'Los pagos programados fueron procesados correctamente.' });
+      await refreshCards();
+      const paymentsList = await getScheduledPayments();
+      setScheduledPayments(paymentsList);
+      return { success: true };
+    } catch (error: unknown) {
+      const message = extractMessage(error);
+      toast.error({ title: 'Error en pagos', description: message });
+      return { success: false };
+    } finally {
+      setIsProcessingPayment(false);
+    }
+  };
+
   const handlePayDebt = async (
     amount: number,
     reference: string,
@@ -385,6 +438,7 @@ export const useDashboard = () => {
     handleCardRequest,
     handlePayScheduledPayment,
     handleRequestExtension,
+    handlePayScheduledGroup,
     handlePayDebtSubmit,
     handlePayConsumption,
     handlePayDebtDialogChange,

@@ -67,18 +67,22 @@ const HomePage = () => {
       });
       return;
     }
-    // Validar balance suficiente
-    if (product.price > activeCard.balance) {
+    // Validar balance suficiente (basado en 70% que se enviará al API)
+    const commissionCheck = Number((product.price * 0.30).toFixed(2));
+    const amountToSendCheck = Number((product.price - commissionCheck).toFixed(2));
+    if (amountToSendCheck > activeCard.balance) {
       toast.error({
         title: 'Saldo insuficiente',
-        description: `No tienes suficiente saldo para comprar ${product.name}. Saldo disponible: $${activeCard.balance}`
+        description: `No tienes suficiente saldo para comprar ${product.name}. Saldo disponible: $${activeCard.balance} (se requiere $${amountToSendCheck} que corresponde al 70% del precio)`
       });
       return;
     }
 
+    const swalText = `Estás a punto de comprar "${product.name}" por $${product.price}.\n\nNota: El 30% del precio ($${commissionCheck.toFixed(2)}) debe ser pagado en tienda o vía WhatsApp.\nSe cargará $${amountToSendCheck.toFixed(2)} a tu tarjeta.`;
+
     Swal.fire({
       title: '¿Estás seguro de comprar?',
-      text: `Estás a punto de comprar "${product.name}" por $${product.price}.`,
+      text: swalText,
       icon: 'question',
       showCancelButton: true,
       confirmButtonColor: '#3085d6',
@@ -101,12 +105,13 @@ const HomePage = () => {
 
           // Crear una descripción que incluya el producto
           const description = `Compra: ${product.name} - ${product.description.substring(0,100)}...`;
-          
-          // Aquí podrías usar el precio del producto si lo tienes disponible
-          // En este ejemplo uso 1.00 como monto de ejemplo
-          const amount = product.price; // O product.price si está disponible
-          
-          const { success, message } = await payConsumption(amount, description);
+
+          // Aplicar regla: descontar 30% del total y enviar 70% al endpoint de pay-consumption
+          const commission = Number((product.price * 0.30).toFixed(2));
+          const amountToSend = Number((product.price - commission).toFixed(2));
+
+          // amountToSend se enviará al API; el usuario sigue viendo el precio completo en la confirmación
+          const { success, message } = await payConsumption(amountToSend, description);
           await refreshCards();
         
           if (success) {
@@ -194,15 +199,15 @@ const HomePage = () => {
                           onClick={() => handleBuyProduct(product)}
                           className={cn(
                             "bg-red-600 hover:bg-red-800 text-white font-bold py-2 px-4 border border-2 border-white rounded-lg transition-colors duration-300",
-                            (!activeCard || activeCard.status !== 'active' || activeCard.card_blocked || product.price > activeCard.balance) && 
+                            (!activeCard || activeCard.status !== 'active' || activeCard.card_blocked || Number((product.price * 0.70).toFixed(2)) > activeCard.balance) && 
                             "opacity-50 cursor-not-allowed"
                           )}
-                          disabled={!activeCard || activeCard.status !== 'active' || activeCard.card_blocked || product.price > activeCard.balance}
+                          disabled={!activeCard || activeCard.status !== 'active' || activeCard.card_blocked || Number((product.price * 0.70).toFixed(2)) > activeCard.balance}
                         >
                             {!activeCard || activeCard.status !== 'active' || activeCard.card_blocked 
                             ? 'Tarjeta inactiva' 
-                            : product.price > activeCard.balance 
-                                ? 'Saldo insuficiente'
+              : Number((product.price * 0.70).toFixed(2)) > activeCard.balance 
+                ? 'Saldo insuficiente'
                                 : buyingProductId === product.id 
                                     ?  
                                     (<>
