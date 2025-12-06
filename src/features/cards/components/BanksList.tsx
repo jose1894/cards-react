@@ -13,10 +13,11 @@ import type { Bank } from '@/hooks/useBankService';
 type BanksListProps = {
   compact?: boolean;
   onPaymentMethodSelect?: (payload: { bankId: number | string; accountId: number | string; paymentMethodId: number }) => void;
+  zoneId?: string | number | null;
 };
 
-const BanksList: React.FC<BanksListProps> = ({ compact = false, onPaymentMethodSelect }) => {
-  const { banks } = useBankService();
+const BanksList: React.FC<BanksListProps> = ({ compact = false, onPaymentMethodSelect, zoneId }) => {
+  const { banks } = useBankService(zoneId);
 
   const activeBanks = (banks || []).filter((b) => String(b.status || '').toLowerCase() === 'active');
 
@@ -26,7 +27,7 @@ const BanksList: React.FC<BanksListProps> = ({ compact = false, onPaymentMethodS
     <Accordion type="single" collapsible className="space-y-2">
       {activeBanks.map((b: Bank) => {
         const imgPath = (b as unknown as Record<string, string | undefined>).image_url || b.icon;
-        const imgSrc = imgPath ? `${HOST_URL}/${String(imgPath).replace(/^\/*/, '')}` : undefined;
+        const imgSrc = imgPath ? `${HOST_URL}/${String(imgPath).replace(/^\/+/, '')}` : undefined;
         return (
           <AccordionItem key={String(b.id)} value={`bank-${b.id}`}>
             <AccordionTrigger>
@@ -46,6 +47,7 @@ const BanksList: React.FC<BanksListProps> = ({ compact = false, onPaymentMethodS
                 <AccountsByPaymentMethod
                   bankId={b.id}
                   compact={compact}
+                  zoneId={zoneId}
                   onSelect={(p) => onPaymentMethodSelect?.({ bankId: b.id, accountId: p.accountId, paymentMethodId: p.paymentMethodId })}
                 />
               </div>

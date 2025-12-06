@@ -31,6 +31,7 @@ interface PayDebtOffcanvasProps {
   disabled?: boolean;
   isSpecificPayment?: boolean;
   isProcessing?: boolean;
+  zoneId?: string | number | null;
 }
 
 const PayDebtOffcanvas: React.FC<PayDebtOffcanvasProps> = ({
@@ -39,9 +40,11 @@ const PayDebtOffcanvas: React.FC<PayDebtOffcanvasProps> = ({
   pendingDebt,
   rate,
   amountBs,
+  availableBalance,
   onPayDebt,
   disabled = false,
   isSpecificPayment = false,
+  zoneId,
 }) => {
   const [amountUsd, setAmountUsd] = useState('');
   const [amountBsValue, setAmountBsValue] = useState('');
@@ -182,7 +185,7 @@ const PayDebtOffcanvas: React.FC<PayDebtOffcanvasProps> = ({
 
           <div className="mb-4">
             <h3 className="text-lg font-semibold mb-2">Métodos de pago</h3>
-            <BanksList onPaymentMethodSelect={(p) => setSelectedPayment(p)} />
+            <BanksList onPaymentMethodSelect={(p) => setSelectedPayment(p)} zoneId={zoneId} />
           </div>
           </div>
         </div>

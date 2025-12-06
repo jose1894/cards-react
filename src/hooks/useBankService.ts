@@ -11,10 +11,8 @@ export type Bank = {
   [k: string]: unknown;
 };
 
-export const useBankService = () => {
-
+export const useBankService = (zoneIdParam?: string | number | null) => {
   const { selectedZone } = useZone();
-
   const { toast } = useToast();
   const [banks, setBanks] = useState<Bank[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -22,7 +20,7 @@ export const useBankService = () => {
   const fetchBanks = useCallback(async () => {
     setLoading(true);
     try {
-      const zone_id = selectedZone?.id ?? null;
+      const zone_id = zoneIdParam ?? selectedZone?.id ?? null;
       const params = zone_id ? { zone_id } : {};
       const resp = await axiosInstance.get('/auth/banks', { params });
       const payload = resp.data;
@@ -41,7 +39,7 @@ export const useBankService = () => {
     } finally {
       setLoading(false);
     }
-  }, [toast, selectedZone?.id]);
+  }, [toast, selectedZone?.id, zoneIdParam]);
 
   useEffect(() => {
     fetchBanks();

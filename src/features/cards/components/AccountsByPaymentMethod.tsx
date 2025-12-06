@@ -26,9 +26,10 @@ type Props = {
   compact?: boolean;
   onSelect?: (payload: { accountId: number | string; paymentMethodId: number }) => void;
   selected?: string | null; // optional preselected value in format `${accountId}::${paymentMethodId}`
+  zoneId?: string | number | null;
 };
 
-const AccountsByPaymentMethod: React.FC<Props> = ({ bankId, compact = false, onSelect, selected: selectedProp = null }) => {
+const AccountsByPaymentMethod: React.FC<Props> = ({ bankId, compact = false, onSelect, selected: selectedProp = null, zoneId }) => {
   const { selectedZone } = useZone();
   const { toast } = useToast();
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -38,7 +39,7 @@ const AccountsByPaymentMethod: React.FC<Props> = ({ bankId, compact = false, onS
   const fetchAccounts = useCallback(async () => {
     setLoading(true);
     try {
-      const zone_id = selectedZone?.id ?? null;
+      const zone_id = zoneId ?? selectedZone?.id ?? null;
       if (!zone_id) {
         setAccounts([]);
         return;

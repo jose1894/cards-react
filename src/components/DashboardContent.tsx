@@ -173,6 +173,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
               disabled={false}
               isSpecificPayment={true}
               isProcessing={isPaying}
+              zoneId={selectedZoneId}
             />
           )}
         </div>
