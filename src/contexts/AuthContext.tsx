@@ -17,8 +17,9 @@ interface RegisterCredentials {
   // Backend and callers use password_confirmation in the forms; accept both for compatibility
   password_confirmation?: string;
   password_c?: string;
+  // Nuevo campo para registro
+  phone_number?: string;
 }
-
 interface ResetPassword {
   email: string;
   password: string;
@@ -184,9 +185,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         return;
       }
 
+      // Priorizar verificación de email antes que seleccionar zona
+      if (!emailVerified && location.pathname !== '/verify-email') {
+        navigate('/verify-email', { replace: true });
+        return;
+      }
 
-      // Si no hay zona seleccionada, dirigir a selección de zona
-      if (!selectedZone && location.pathname !== '/zones') {
+      // Si verificado pero no hay zona seleccionada, dirigir a selección de zona
+      if (emailVerified && !selectedZone && location.pathname !== '/zones') {
         navigate('/zones', { replace: true });
         return;
       }
@@ -196,7 +202,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         navigate('/dashboard', { replace: true });
       }
     }
-  }, [user, navigate, location.pathname, selectedZone]);
+  }, [user, navigate, location.pathname, selectedZone, emailVerified]);
 
   const checkEmailVerification = async (): Promise<boolean> => {
     try {
@@ -246,12 +252,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setEmailVerifiedState(!!maybe.email_verified_at);
         localStorage.setItem('emailVerified', String(!!maybe.email_verified_at));
         toast.success({ title: 'Inicio de sesión exitoso', description: `Bienvenido/a de nuevo, ${maybe.full_name ?? ''}` });
-        // Redirección inmediata: si no hay zona seleccionada en sessionStorage, forzar selección
-        const storedZone = sessionStorage.getItem(ZONES_SESSION_KEY);
-        if (!storedZone) {
-          navigate('/zones', { replace: true });
+        // Redirección priorizando verificación de email
+        if (!maybe.email_verified_at) {
+          navigate('/verify-email', { replace: true });
         } else {
-          navigate('/dashboard', { replace: true });
+          const storedZone = sessionStorage.getItem(ZONES_SESSION_KEY);
+          if (!storedZone) navigate('/zones', { replace: true });
+          else navigate('/dashboard', { replace: true });
         }
         return true;
       }
@@ -282,13 +289,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setUser(userData);
         setEmailVerifiedState(false);
         localStorage.setItem('emailVerified', 'false');
-        // Después del registro, dirigir a selección de zona si no existe
-        const storedZone = sessionStorage.getItem(ZONES_SESSION_KEY);
-        if (!storedZone) {
-          navigate('/zones', { replace: true });
-        } else {
-          navigate('/dashboard', { replace: true });
-        }
+        // Después del registro, dirigir a verificación de email primero
+        navigate('/verify-email', { replace: true });
         return { success: true, message: 'Por favor verifica tu email para continuar.' };
       }
       throw new Error('Respuesta inválida del servidor');

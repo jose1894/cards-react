@@ -20,6 +20,7 @@ const Register = () => {
   const [lastname, setLastname] = useState('');
   const [documentType, setDocumentType] = useState('V'); // Valor por defecto
   const [documentNumber, setDocumentNumber] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [password_confirmation, setPassword_confirmation] = useState('');
@@ -49,7 +50,8 @@ const Register = () => {
       password, 
       password_confirmation, 
       document_type: documentType, // Usamos el valor del Select
-      document_number: documentNumber // Combinamos tipo y número
+      document_number: documentNumber, // Combinamos tipo y número
+      phone_number: phoneNumber
     }
 
     const {success, errors, message } = await register(data);
@@ -89,6 +91,14 @@ const Register = () => {
     // Solo permitir números
     if (/^\d*$/.test(value)) {
       setDocumentNumber(value);
+    }
+  };
+
+  const handlePhoneNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    // Solo permitir números (sin guiones ni espacios)
+    if (/^\d*$/.test(value)) {
+      setPhoneNumber(value);
     }
   };
 
@@ -164,6 +174,21 @@ const Register = () => {
                   inputMode="numeric"
                 />
               </div>
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="phone_number" className="block text-sm font-medium text-gray-700">
+                Número de teléfono
+              </label>
+              <Input
+                id="phone_number"
+                type="tel"
+                placeholder="Solo dígitos"
+                value={phoneNumber}
+                onChange={handlePhoneNumberChange}
+                required
+                className="w-full"
+                inputMode="numeric"
+              />
             </div>
             <div className="space-y-2">
               <label htmlFor="email" className="block text-sm font-medium text-gray-700">

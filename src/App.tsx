@@ -30,16 +30,16 @@ const queryClient = new QueryClient();
 
 // Componente para manejar la lógica de la ruta raíz
 const RootRouteElement = () => {
-  const { isAuthenticated, isLoading } = useAuth(); // Asume que useAuth provee isLoading
+  const { isAuthenticated, isLoading, emailVerified } = useAuth(); // Asume que useAuth provee isLoading
   const { selectedZone, loading: zoneLoading } = useZone();
 
   if (isLoading || zoneLoading) {
     return <div className="flex justify-center items-center min-h-screen">Cargando...</div>;
   }
 
-  if (!selectedZone) {
-    return <Navigate to="/zones" replace />;
-  }
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (!emailVerified) return <Navigate to="/verify-email" replace />;
+  if (!selectedZone) return <Navigate to="/zones" replace />;
 
   return <HomePage />;
 };
@@ -50,35 +50,38 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        {/* ZoneProvider debe envolver AuthProvider para que Auth pueda acceder a la zona seleccionada */}
+        {/* ZoneProvider debe envolver AuthProvider porque Auth usa useZone */}
         <ZoneProvider>
           <AuthProvider>
             <CardProvider>
               <SidebarProvider>
-            <Routes>
-              <Route path="/zones" element={<Zones />} />
-              <Route path="/" element={<RootRouteElement />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
-              <Route path="/recovery" element={<PasswordRecovery />} />
-              <Route path="/verify-email" element={<VerifyEmail />} />
-              <Route path="/email-verified" element={<EmailVerified />} />
-              <Route path="/reset-password" element={<ResetPassword />} />
-              <Route path="/about-us" element={<AboutUs />} />
-              <Route 
-                path="/storage/*" 
-                element={null}  // Esto evita que React Router maneje estas rutas
-              />
-              
-              {/* Rutas protegidas */}
-              <Route element={<ProtectedRoute requiresVerification={true} />}>
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/change-password" element={<ChangePassword />} />
-              </Route>
-              {/* Ruta 404 */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+              <Routes>
+                {/* /zones requiere usuario autenticado y VERIFICADO */}
+                <Route element={<ProtectedRoute requiresVerification={true} />}>
+                  <Route path="/zones" element={<Zones />} />
+                </Route>
+                <Route path="/" element={<RootRouteElement />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+                <Route path="/recovery" element={<PasswordRecovery />} />
+                <Route path="/verify-email" element={<VerifyEmail />} />
+                <Route path="/email-verified" element={<EmailVerified />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
+                <Route path="/about-us" element={<AboutUs />} />
+                <Route 
+                  path="/storage/*" 
+                  element={null}  // Esto evita que React Router maneje estas rutas
+                />
+                
+                {/* Rutas protegidas */}
+                <Route element={<ProtectedRoute requiresVerification={true} />}>
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/profile" element={<Profile />} />
+                  <Route path="/change-password" element={<ChangePassword />} />
+                </Route>
+                {/* Ruta 404 */}
+                <Route path="*" element={<NotFound />} />
+              </Routes>
               </SidebarProvider>
             </CardProvider>
           </AuthProvider>

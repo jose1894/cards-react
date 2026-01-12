@@ -46,17 +46,22 @@ export const ZoneProvider = ({ children }: { children: ReactNode }) => {
 
           if (list) {
             setZones(list);
-            // Restaurar selección de sessionStorage si existe
-            const raw = sessionStorage.getItem(ZONES_SESSION_KEY);
-            if (raw) {
-              try {
-                const parsed = JSON.parse(raw) as Zone;
-                const found = list.find((s) => String(s.id) === String(parsed.id)) || null;
-                setSelectedZone(found);
-              } catch (e) {
-                console.warn('Failed to parse zone from sessionStorage', e);
-                setSelectedZone(null);
+            // Restaurar selección de sessionStorage solo si hay usuario autenticado
+            const hasAuth = !!localStorage.getItem('user') || !!localStorage.getItem('token');
+            if (hasAuth) {
+              const raw = sessionStorage.getItem(ZONES_SESSION_KEY);
+              if (raw) {
+                try {
+                  const parsed = JSON.parse(raw) as Zone;
+                  const found = list.find((s) => String(s.id) === String(parsed.id)) || null;
+                  setSelectedZone(found);
+                } catch (e) {
+                  console.warn('Failed to parse zone from sessionStorage', e);
+                  setSelectedZone(null);
+                }
               }
+            } else {
+              setSelectedZone(null);
             }
             return;
           }
@@ -78,6 +83,12 @@ export const ZoneProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const selectZone = (z: Zone) => {
+    // Permitir seleccionar zona solo si el usuario está autenticado
+    const hasAuth = !!localStorage.getItem('user') || !!localStorage.getItem('token');
+    if (!hasAuth) {
+      console.warn('Zone selection ignored: user is not authenticated');
+      return;
+    }
     setSelectedZone(z);
     try {
       sessionStorage.setItem(ZONES_SESSION_KEY, JSON.stringify(z));
