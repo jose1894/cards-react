@@ -34,6 +34,8 @@ export const ReferencesTab: React.FC<Props> = ({ references, onAdd, onUpdate }) 
           <Button type="button" variant="secondary" onClick={onAdd}>Agregar referencia</Button>
         </div>
       </div>
+
+      {/* Listado de solicitudes se muestra en Dashboard; no aquí. */}
     </div>
   );
 };

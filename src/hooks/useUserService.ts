@@ -103,7 +103,75 @@ export const useUserService = () => {
     []
   );
 
-  return { update, getCards, uploadDocument, getUserDocuments };
+  const getUserReferences = useCallback(
+    async (userId: number | string): Promise<
+      Array<{
+        id: number | string;
+        name: string;
+        phone: string;
+      }>
+    > => {
+      try {
+        const response = await axiosInstance.get(`/auth/user/${userId}/references`);
+        const raw = response?.data?.data ?? response?.data ?? [];
+        return Array.isArray(raw) ? raw : [];
+      } catch (err: unknown) {
+        const maybe = err as Record<string, unknown>;
+        console.error('Error obteniendo referencias del usuario:', maybe);
+        return [];
+      }
+    },
+    []
+  );
+
+  const postUserReferences = useCallback(
+    async (
+      userId: number | string,
+      references: Array<{ name: string; phone: string }>
+    ): Promise<{ success: boolean; message?: string; errors?: Record<string, string[]> }> => {
+      try {
+        // Algunos backends esperan referencias individuales { name, phone } en vez de un array.
+        // Intentamos enviar el array; si el backend responde con campos requeridos a nivel raíz,
+        // el controlador puede optar por usar el método `postUserReference` por referencia.
+        const response = await axiosInstance.post(`/auth/user/${userId}/references`, { references });
+        const data = response?.data;
+        return { success: Boolean(data?.success ?? true), message: data?.message };
+      } catch (err: unknown) {
+        const maybe = err as { response?: { data?: { message?: string; errors?: Record<string, string[]> } } };
+        console.error('Error agregando referencias:', maybe);
+        return {
+          success: false,
+          message: maybe?.response?.data?.message || 'Error al agregar referencias',
+          errors: maybe?.response?.data?.errors,
+        };
+      }
+    },
+    []
+  );
+
+  const postUserReference = useCallback(
+    async (
+      userId: number | string,
+      reference: { name: string; phone: string }
+    ): Promise<{ success: boolean; message?: string; errors?: Record<string, string[]> }> => {
+      try {
+        const response = await axiosInstance.post(`/auth/user/${userId}/references`, reference);
+        const data = response?.data;
+        return { success: Boolean(data?.success ?? true), message: data?.message };
+      } catch (err: unknown) {
+        const maybe = err as { response?: { data?: { message?: string; errors?: Record<string, string[]> } } };
+        console.error('Error agregando referencia:', maybe);
+        return {
+          success: false,
+          message: maybe?.response?.data?.message || 'Error al agregar referencia',
+          errors: maybe?.response?.data?.errors,
+        };
+      }
+    },
+    []
+  );
+
+  return { update, getCards, uploadDocument, getUserDocuments, getUserReferences, postUserReferences, postUserReference };
 };
 
 export default useUserService;

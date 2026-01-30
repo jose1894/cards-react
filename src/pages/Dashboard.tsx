@@ -41,7 +41,6 @@ const Dashboard = () => {
     pendingDebt,
     transactions,
     requests,
-    isRequesting,
     scheduledPayments,
     paymentRecords,
     loadingPayments,
@@ -50,7 +49,6 @@ const Dashboard = () => {
     isSidebarCollapsed,
     isMobileSidebarOpen,
     toggleMobileSidebar,
-    handleCardRequest,
     handlePayScheduledPayment,
     handleRequestExtension,
     handlePayScheduledGroup,
@@ -128,14 +126,12 @@ const Dashboard = () => {
               availableBalance={availableBalance}
               pendingDebt={pendingDebt}
               requests={requests}
-              isRequesting={isRequesting}
               isPaying={isProcessingPayment}
               handlePayScheduledPayment={handlePayScheduledPayment}
                 handlePayScheduledGroup={handlePayScheduledGroup}
               setShowExtensionDialog={setShowExtensionDialog}
               setShowPayConsumptionDialog={setShowPayConsumptionDialog}
               setShowPayDebtDialog={setShowPayDebtDialog}
-              handleCardRequest={handleCardRequest}
               isBlocked={isBlocked}
               statusLevel={statusLevel}
               daysRemaining={daysRemaining}

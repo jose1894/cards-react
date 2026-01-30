@@ -30,14 +30,13 @@ export const useDashboard = () => {
   const [pendingDebt, setPendingDebt] = useState(0);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [requests, setRequests] = useState<CardRequest[] | null>(null);
-  const [isRequesting, setIsRequesting] = useState(false);
   const [scheduledPayments, setScheduledPayments] = useState<ScheduledPayment[]>([]);
   const [paymentRecords, setPaymentRecords] = useState<PaymentRecord[]>([]);
   const [loadingPayments, setLoadingPayments] = useState(true);
   const [selectedPayment, setSelectedPayment] = useState<ScheduledPayment | null>(null);
   const { user } = useAuth();
   // Use hooks wrappers for services so hooks are called at top-level
-  const { getRequests, cardRequest } = useRequestCard();
+  const { getRequests } = useRequestCard();
   const { payConsumption, createPaymentOrder } = usePaymentService();
   const { getScheduledPayments, payScheduledPayment } = useScheduledPaymentsService();
   const { getPaymentRecords } = usePaymentRecordService();
@@ -137,16 +136,7 @@ export const useDashboard = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, navigate]);
 
-  const handleCardRequest = async () => {
-    setIsRequesting(true);
-    const { success, request } = await cardRequest();
-    
-    if (success && request) {
-      setRequests(prev => prev ? [...prev, request] : [request]);
-      await refreshCards();
-    }
-    setIsRequesting(false);
-  };
+  // Eliminado: manejo manual de solicitud/reenvío. El flujo ocurre al guardar el perfil.
 
   const handlePayScheduledPayment = (payment: ScheduledPayment) => {
     setSelectedPayment(payment);
@@ -425,7 +415,6 @@ export const useDashboard = () => {
     pendingDebt,
     transactions,
     requests,
-    isRequesting,
     scheduledPayments,
     paymentRecords,
     loadingPayments,
@@ -435,7 +424,6 @@ export const useDashboard = () => {
     toggleSidebar,
     isMobileSidebarOpen,
     toggleMobileSidebar,
-    handleCardRequest,
     handlePayScheduledPayment,
     handleRequestExtension,
     handlePayScheduledGroup,

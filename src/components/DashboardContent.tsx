@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import CreditCard from '@/features/cards/components/CreditCard';
 import { Button } from '@/components/ui/button';
 import { 
   BanknoteIcon, 
   PlusCircleIcon,
-  SendIcon,
   ClockIcon,
   AlertCircleIcon,
   InfoIcon,
@@ -37,13 +37,11 @@ interface DashboardContentProps {
   availableBalance: number;
   pendingDebt: number;
   requests: CardRequest[];
-  isRequesting: boolean;
   isPaying: boolean;
   handlePayScheduledPayment: (payment: ScheduledPayment) => void;
   setShowExtensionDialog: (show: boolean) => void;
   setShowPayConsumptionDialog: (show: boolean) => void;
   setShowPayDebtDialog: (show: boolean) => void;
-  handleCardRequest: () => void;
   isBlocked: boolean;
   statusLevel: CardStatus | string;
   daysRemaining: number;
@@ -68,13 +66,11 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
   availableBalance,
   pendingDebt,
   requests,
-  isRequesting,
   isPaying,
   handlePayScheduledPayment,
   setShowExtensionDialog,
   setShowPayConsumptionDialog,
   setShowPayDebtDialog,
-  handleCardRequest,
   isBlocked,
   statusLevel,
   daysRemaining,
@@ -90,6 +86,13 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
   // offcanvas and selected group state must be declared at top-level to keep hooks order stable
   const [offcanvasOpen, setOffcanvasOpen] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState<null | { dueDate: string; payments: ScheduledPayment[]; totalRemaining: number; totalBs: number }>(null);
+  // Utilidad: últimas 5 solicitudes, ordenadas por fecha desc
+  const getRecentRequests = () => {
+    const list = Array.isArray(requests) ? [...requests] : [];
+    return list
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .slice(0, 5);
+  };
   if (cardsLoading) {
     return (
       <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
@@ -214,10 +217,7 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
   }
 
   if (requests?.length) {
-    const pendingRequest = requests.find(req => 
-      req.status === 'pending' || req.status === 'PENDING'
-    );
-    
+    const pendingRequest = requests.find(req => req.status === 'pending' || req.status === 'PENDING');
     if (pendingRequest) {
       return (
         <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
@@ -228,11 +228,61 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
               <p className="text-sm">Tu solicitud de tarjeta está siendo procesada</p>
             </div>
           </div>
-          
           <div className="text-center">
-            <p className="text-muted-foreground">
-              Fecha de solicitud: {new Date(pendingRequest.created_at).toLocaleDateString()}
-            </p>
+            <p className="text-muted-foreground">Fecha de solicitud: {new Date(pendingRequest.created_at).toLocaleDateString()}</p>
+          </div>
+          <div className="w-full max-w-md mt-4">
+            <h4 className="text-sm font-medium mb-2">Solicitudes recientes</h4>
+            <div className="rounded border divide-y">
+              {getRecentRequests().map((r) => (
+                <div key={r.id} className="px-3 py-2 text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">#{r.id}</span>
+                    <span>{new Date(r.created_at).toLocaleDateString()}</span>
+                    <span className={`px-2 py-0.5 rounded text-xs ${String(r.status).toLowerCase().includes('approved') ? 'bg-green-100 text-green-700' : String(r.status).toLowerCase().includes('rejected') ? 'bg-red-100 text-red-700' : String(r.status).toLowerCase().includes('resubmission') ? 'bg-amber-100 text-amber-700' : 'bg-amber-100 text-amber-700'}`}>{String(r.status).toLowerCase().includes('approved') ? 'Aprobada' : String(r.status).toLowerCase().includes('rejected') ? 'Rechazada' : String(r.status).toLowerCase().includes('resubmission') ? 'Reenvío' : 'Pendiente'}</span>
+                  </div>
+                  {String(r.status).toLowerCase().includes('resubmission') && (
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      Completa y guarda tus datos en <Link to="/profile" className="underline">Perfil</Link> para reenviar la solicitud.
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const resubmitRequestItem = requests.find(req => String(req.status).toLowerCase().includes('resubmission'));
+    if (resubmitRequestItem) {
+      return (
+        <div className="my-10 flex flex-col items-center justify-center h-1/2 gap-4">
+          <div className="flex items-center gap-3 bg-amber-50 text-amber-800 px-4 py-3 rounded-lg">
+            <AlertCircleIcon className="h-5 w-5" />
+            <div>
+              <h3 className="font-medium">Solicitud requiere reenvío</h3>
+              <p className="text-sm">Actualiza tus datos y reenviar la solicitud</p>
+            </div>
+          </div>
+          <div className="w-full max-w-md">
+            <h4 className="text-sm font-medium mb-2">Solicitudes recientes</h4>
+            <div className="rounded border divide-y">
+              {getRecentRequests().map((r) => (
+                <div key={r.id} className="px-3 py-2 text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">#{r.id}</span>
+                    <span>{new Date(r.created_at).toLocaleDateString()}</span>
+                    <span className={`px-2 py-0.5 rounded text-xs ${String(r.status).toLowerCase().includes('approved') ? 'bg-green-100 text-green-700' : String(r.status).toLowerCase().includes('rejected') ? 'bg-red-100 text-red-700' : String(r.status).toLowerCase().includes('resubmission') ? 'bg-amber-100 text-amber-700' : 'bg-amber-100 text-amber-700'}`}>{String(r.status).toLowerCase().includes('approved') ? 'Aprobada' : String(r.status).toLowerCase().includes('rejected') ? 'Rechazada' : String(r.status).toLowerCase().includes('resubmission') ? 'Reenvío' : 'Pendiente'}</span>
+                  </div>
+                  {String(r.status).toLowerCase().includes('resubmission') && (
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      Completa y guarda tus datos en <Link to="/profile" className="underline">Perfil</Link> para reenviar la solicitud.
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       );
@@ -249,15 +299,25 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
               <p className="text-sm">{rejectedRequest.rejectionReason || 'No cumples con los requisitos'}</p>
             </div>
           </div>
-          
-          <Button 
-            onClick={handleCardRequest}
-            className="mt-4 bg-green-600 text-white hover:bg-green-500"
-            variant="default"
-          >
-            <SendIcon className="h-4 w-4" />
-            Volver a solicitar
-          </Button>
+          <div className="w-full max-w-md">
+            <h4 className="text-sm font-medium mb-2">Solicitudes recientes</h4>
+            <div className="rounded border divide-y">
+              {getRecentRequests().map((r) => (
+                <div key={r.id} className="px-3 py-2 text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">#{r.id}</span>
+                    <span>{new Date(r.created_at).toLocaleDateString()}</span>
+                    <span className={`px-2 py-0.5 rounded text-xs ${String(r.status).toLowerCase().includes('approved') ? 'bg-green-100 text-green-700' : String(r.status).toLowerCase().includes('rejected') ? 'bg-red-100 text-red-700' : String(r.status).toLowerCase().includes('resubmission') ? 'bg-amber-100 text-amber-700' : 'bg-amber-100 text-amber-700'}`}>{String(r.status).toLowerCase().includes('approved') ? 'Aprobada' : String(r.status).toLowerCase().includes('rejected') ? 'Rechazada' : String(r.status).toLowerCase().includes('resubmission') ? 'Reenvío' : 'Pendiente'}</span>
+                  </div>
+                  {String(r.status).toLowerCase().includes('resubmission') && (
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      Completa y guarda tus datos en <Link to="/profile" className="underline">Perfil</Link> para reenviar la solicitud.
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       );
     }
@@ -272,25 +332,6 @@ export const DashboardContent: React.FC<DashboardContentProps> = ({
           <p className="text-sm">Solicita tu tarjeta de consumo para empezar a usarla</p>
         </div>
       </div>
-      
-      <Button 
-        onClick={handleCardRequest}
-        className="mt-4 bg-green-600 text-white hover:bg-green-500"
-        variant="default"
-        disabled={isRequesting}
-      >
-        {isRequesting ? (
-          <>
-            <Loader2Icon className="h-4 w-4 animate-spin mr-2" />
-            Enviando...
-          </>
-        ) : (
-          <>
-            <SendIcon className="h-4 w-4" />
-            Solicitar tarjeta
-          </>
-        )}
-      </Button>
     </div>
   );
 };

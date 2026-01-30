@@ -4,6 +4,7 @@ import { toast } from '@/hooks/use-toast';
 import { HOST_URL } from '@/config/config';
 import { useAuth } from '@/contexts/useAuth';
 import useUserService from '@/hooks/useUserService';
+import { useRequestCard } from '@/hooks/useRequestCard';
 import { BankDocument, ProfileFormState, Reference, Gender } from './types';
 
 type UserDocumentRecord = {
@@ -17,7 +18,8 @@ type UserDocumentRecord = {
 
 export const useProfileController = () => {
   const { user } = useAuth();
-  const { update, uploadDocument, getUserDocuments } = useUserService();
+    const { update, uploadDocument, getUserDocuments, getUserReferences, postUserReferences, postUserReference } = useUserService();
+  const { getRequests, cardRequest, resubmitRequest } = useRequestCard();
   const navigate = useNavigate();
 
   const fileInput = useRef<HTMLInputElement>(null);
@@ -58,6 +60,7 @@ export const useProfileController = () => {
   const [bankDocErrors, setBankDocErrors] = useState<Record<number, string>>({});
 
   const [references, setReferences] = useState<Reference[]>([]);
+  const initialReferencesRef = useRef<Reference[]>([]);
 
   const [activeTab, setActiveTab] = useState<'personal' | 'bank' | 'references'>('personal');
   const [tabErrors, setTabErrors] = useState<{ personal?: string[]; bank?: string[]; references?: string[] }>({});
@@ -169,7 +172,8 @@ export const useProfileController = () => {
     setBankDocErrors((prev) => {
       const next = { ...prev };
       bankDocuments.forEach((d) => {
-        if (requiredIds.includes(d.id) && !d.file) {
+        // Requiere archivo solo si no existe un estado previo (no enviado/pendiente/aprobado)
+        if (requiredIds.includes(d.id) && !d.file && !d.status) {
           next[d.id] = 'Archivo requerido';
           missingRequired = true;
         }
@@ -181,9 +185,20 @@ export const useProfileController = () => {
       setTabErrors((prev) => ({ ...prev, bank: ['Faltan archivos requeridos'] }));
     }
 
+    // Validación: al menos una referencia requerida si no hay ninguna cargada previamente
+    const hasExistingRefs = (initialReferencesRef.current?.length ?? 0) > 0;
+    const hasNewRef = references.some((r) => r.name?.trim() && r.phone?.trim());
+    if (!hasExistingRefs && !hasNewRef) {
+      setActiveTab('references');
+      setTabErrors((prev) => ({ ...prev, references: ['Se requiere al menos una referencia'] }));
+      toast.error({ title: 'Referencia requerida', description: 'Agrega al menos una referencia con nombre y teléfono.' });
+      return;
+    }
+
     const { success, errors, message } = await update(formData as FormData);
 
-    const docsWithFile = bankDocuments.filter((d) => d.file);
+    // No enviar documentos que ya fueron enviados y están pendientes/aprobados
+    const docsWithFile = bankDocuments.filter((d) => d.file && !d.status && !d.disabled);
     let ok = 0;
     let fail = 0;
     if (user?.id && docsWithFile.length > 0) {
@@ -213,13 +228,63 @@ export const useProfileController = () => {
       toast.info({ title: 'Documentos procesados', description: `${ok}/${docsWithFile.length} correctos, ${fail} con error` });
     }
 
+    // Función auxiliar: solicitar tarjeta si no existe solicitud pendiente/aprobada
+    const tryAutoRequestCard = async () => {
+      try {
+        const existing = await getRequests();
+        const hasActive = existing.some((r) => {
+          const s = String(r.status || '').toLowerCase();
+          return s.includes('pending') || s.includes('approved');
+        });
+        if (!hasActive) {
+          const resub = existing.find((r) => String(r.status || '').toLowerCase().includes('resubmission'));
+          if (resub) {
+            await resubmitRequest(resub.id);
+          } else {
+            await cardRequest();
+          }
+        }
+      } catch (err) {
+        // Silencioso: la solicitud de tarjeta es secundaria
+        console.warn('Auto solicitud de tarjeta fallida:', err);
+      }
+    };
+
     if (success) {
       const shouldRedirect = !missingRequired && fail === 0;
       if (shouldRedirect) {
         toast.success({ title: 'Éxito!', description: message || 'Perfil actualizado exitosamente' });
+        await tryAutoRequestCard();
+        await Promise.all([loadStatuses(), loadReferences()]);
         setTimeout(() => navigate('/dashboard', { replace: true }), 3000);
+        // Agregar referencias nuevas (no duplicar las ya existentes cargadas)
+        if (user?.id) {
+          const existingSet = new Set(
+            (initialReferencesRef.current || []).map((r) => `${r.name.trim().toLowerCase()}|${r.phone.trim().toLowerCase()}`)
+          );
+          const newRefs = references
+            .filter((r) => r.name && r.phone)
+            .filter((r) => !existingSet.has(`${r.name.trim().toLowerCase()}|${r.phone.trim().toLowerCase()}`))
+            .map((r) => ({ name: r.name.trim(), phone: r.phone.trim() }));
+          if (newRefs.length > 0) {
+            let okRefs = 0;
+            let failRefs = 0;
+            for (const ref of newRefs) {
+              const res = await postUserReference(user.id, ref);
+              if (res.success) okRefs += 1; else failRefs += 1;
+            }
+            await loadReferences();
+            if (failRefs === 0) {
+              toast.success({ title: 'Referencias', description: `${okRefs} referencia(s) guardadas` });
+            } else {
+              toast.warning({ title: 'Referencias', description: `Guardadas: ${okRefs}. Fallidas: ${failRefs}.` });
+            }
+          }
+        }
       } else {
         toast.warning({ title: 'Perfil actualizado con observaciones', description: 'Corrige los errores antes de continuar.' });
+        await tryAutoRequestCard();
+        await Promise.all([loadStatuses(), loadReferences()]);
       }
     } else {
       if (errors) {
@@ -269,11 +334,31 @@ export const useProfileController = () => {
     });
   }, [user?.id, getUserDocuments]);
 
+  // Cargar referencias del usuario
+  const loadReferences = useCallback(async () => {
+    if (!user?.id) return;
+    const refs = await getUserReferences(user.id);
+    if (!Array.isArray(refs)) return;
+    const mapped = refs.map((r) => ({ id: Number(r.id), name: r.name, phone: r.phone }));
+    setReferences(mapped);
+    initialReferencesRef.current = mapped;
+  }, [user?.id, getUserReferences]);
+
+
+  // Cargar consultas de documentos y referencias al hacer click en el tab "personal"
+  const [loadedOnPersonal, setLoadedOnPersonal] = useState<{ docs: boolean; refs: boolean }>({ docs: false, refs: false });
   useEffect(() => {
-    if (activeTab === 'bank' || activeTab === 'references') {
-      loadStatuses();
+    if (activeTab === 'personal') {
+      if (!loadedOnPersonal.docs) {
+        loadStatuses();
+        setLoadedOnPersonal((p) => ({ ...p, docs: true }));
+      }
+      if (!loadedOnPersonal.refs) {
+        loadReferences();
+        setLoadedOnPersonal((p) => ({ ...p, refs: true }));
+      }
     }
-  }, [activeTab, loadStatuses]);
+  }, [activeTab, loadStatuses, loadReferences, loadedOnPersonal]);
 
   return {
     user,
