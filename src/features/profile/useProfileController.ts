@@ -1,0 +1,308 @@
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from '@/hooks/use-toast';
+import { HOST_URL } from '@/config/config';
+import { useAuth } from '@/contexts/useAuth';
+import useUserService from '@/hooks/useUserService';
+import { BankDocument, ProfileFormState, Reference, Gender } from './types';
+
+type UserDocumentRecord = {
+  id: number;
+  name: string;
+  uid: boolean | number | string;
+  tax_id: boolean | number | string;
+  verified?: boolean;
+  status?: 'approved' | 'pending' | 'rejected' | string;
+};
+
+export const useProfileController = () => {
+  const { user } = useAuth();
+  const { update, uploadDocument, getUserDocuments } = useUserService();
+  const navigate = useNavigate();
+
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const [formDataState, setFormDataState] = useState<ProfileFormState>({
+    image: user?.image || `${HOST_URL}/storage/uploads/users/no-user.jpg`,
+    image_url: user?.image_url || null,
+    document_type: 'V',
+    document_number: user?.document_number || '',
+    firstname: user?.firstname || '',
+    lastname: user?.lastname || '',
+    gender: (user?.gender as Gender) || null,
+    date_of_birth: user?.date_of_birth ? String(user.date_of_birth) : null,
+    email: user?.email || '',
+    phone_number: user?.phone_number || '',
+    municipality: user?.municipality ? String(user.municipality) : '',
+    address: user?.address || '',
+    employee: user?.employee || null,
+    company_rif: user?.company_rif || null,
+    company_name: user?.company_name || null,
+    company_address: user?.company_address || null,
+    company_number1: user?.company_number1 || null,
+    company_number2: user?.company_number2 || null,
+  });
+
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(
+    user?.image || `${HOST_URL}/storage/uploads/users/no-user.jpg`
+  );
+  const [isDragging, setIsDragging] = useState(false);
+
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const [bankDocuments, setBankDocuments] = useState<BankDocument[]>([
+    { id: 1, label: 'Cédula', uid: true, tax_id: false, file: null, status: null },
+    { id: 2, label: 'RIF', uid: false, tax_id: true, file: null, status: null },
+    { id: 3, label: 'Movimientos bancarios', uid: false, tax_id: false, file: null, status: null },
+  ]);
+  const [bankDocErrors, setBankDocErrors] = useState<Record<number, string>>({});
+
+  const [references, setReferences] = useState<Reference[]>([]);
+
+  const [activeTab, setActiveTab] = useState<'personal' | 'bank' | 'references'>('personal');
+  const [tabErrors, setTabErrors] = useState<{ personal?: string[]; bank?: string[]; references?: string[] }>({});
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormDataState((prevData) => ({ ...prevData, [name]: value }));
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => setAvatarPreview(reader.result as string);
+      reader.readAsDataURL(file);
+      setFormDataState((prevData) => ({ ...prevData, image: file }));
+    }
+  };
+
+  const handleBankDocFileChange = (id: number, file: File | null) => {
+    setBankDocuments((prev) => prev.map((d) => (d.id === id ? { ...d, file } : d)));
+    setBankDocErrors((prev) => {
+      const copy = { ...prev };
+      delete copy[id];
+      return copy;
+    });
+    setTabErrors((prev) => {
+      const remaining = Object.keys(bankDocErrors).filter((k) => Number(k) !== id);
+      if (remaining.length === 0) {
+        const { bank, ...rest } = prev;
+        return rest;
+      }
+      return prev;
+    });
+  };
+
+  const addBankStatementLine = () => {
+    setBankDocuments((prev) => {
+      const nextId = prev.length ? Math.max(...prev.map((d) => d.id)) + 1 : 1;
+      return [...prev, { id: nextId, label: 'Movimientos bancarios', uid: false, tax_id: false, file: null, status: null }];
+    });
+  };
+
+  const addReference = () => {
+    setReferences((prev) => {
+      const nextId = prev.length ? Math.max(...prev.map((r) => r.id)) + 1 : 1;
+      return [...prev, { id: nextId, name: '', phone: '' }];
+    });
+  };
+
+  const updateReference = (id: number, key: 'name' | 'phone', value: string) => {
+    setReferences((prev) => prev.map((r) => (r.id === id ? { ...r, [key]: value } : r)));
+  };
+
+  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      const file = files[0];
+      const reader = new FileReader();
+      reader.onload = () => setAvatarPreview(reader.result as string);
+      reader.readAsDataURL(file);
+      setFormDataState((prevData) => ({ ...prevData, image: file }));
+    }
+  };
+
+  const handleDocumentNumber = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    if (/^\d*$/.test(value)) {
+      setFormDataState((prevData) => ({ ...prevData, document_number: value }));
+    }
+  };
+
+  const getFieldClasses = (fieldName: string) => {
+    return fieldErrors[fieldName]
+      ? 'border-red-500 focus:ring-red-500 focus:border-red-500'
+      : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500';
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFieldErrors({});
+    setTabErrors({});
+
+    const cleanState = { ...formDataState } as Record<string, unknown>;
+    if (cleanState.image_url === HOST_URL + '/') {
+      cleanState.image = null;
+    }
+
+    const formData = new FormData();
+    Object.entries(cleanState).forEach(([key, value]) => {
+      if (value !== null && value !== undefined) {
+        if (value instanceof File) formData.append(key, value);
+        else formData.append(key, String(value));
+      }
+    });
+
+    const requiredIds = [1, 2, 3];
+    let missingRequired = false;
+    setBankDocErrors((prev) => {
+      const next = { ...prev };
+      bankDocuments.forEach((d) => {
+        if (requiredIds.includes(d.id) && !d.file) {
+          next[d.id] = 'Archivo requerido';
+          missingRequired = true;
+        }
+      });
+      return next;
+    });
+    if (missingRequired) {
+      setActiveTab('bank');
+      setTabErrors((prev) => ({ ...prev, bank: ['Faltan archivos requeridos'] }));
+    }
+
+    const { success, errors, message } = await update(formData as FormData);
+
+    const docsWithFile = bankDocuments.filter((d) => d.file);
+    let ok = 0;
+    let fail = 0;
+    if (user?.id && docsWithFile.length > 0) {
+      for (const doc of docsWithFile) {
+        const docForm = new FormData();
+        docForm.append('name', doc.label);
+        docForm.append('uid', doc.uid ? '1' : '0');
+        docForm.append('tax_id', doc.tax_id ? '1' : '0');
+        if (doc.file) docForm.append('file', doc.file);
+        const r = await uploadDocument(user.id, docForm);
+        if (r.success) {
+          ok += 1;
+          setBankDocErrors((prev) => {
+            const copy = { ...prev };
+            delete copy[doc.id];
+            return copy;
+          });
+          setBankDocuments((prev) => prev.map((d) => (d.id === doc.id ? { ...d, status: 'pending', disabled: true, file: null } : d)));
+        } else {
+          fail += 1;
+          const errMsg = r.errors?.file?.[0] || r.errors?.name?.[0] || r.errors?.uid?.[0] || r.errors?.tax_id?.[0] || r.message || 'Error al subir documento';
+          setBankDocErrors((prev) => ({ ...prev, [doc.id]: errMsg }));
+          setActiveTab('bank');
+          setTabErrors((prev) => ({ ...prev, bank: [...(prev.bank ?? []), `${doc.label}: ${errMsg}`] }));
+        }
+      }
+      toast.info({ title: 'Documentos procesados', description: `${ok}/${docsWithFile.length} correctos, ${fail} con error` });
+    }
+
+    if (success) {
+      const shouldRedirect = !missingRequired && fail === 0;
+      if (shouldRedirect) {
+        toast.success({ title: 'Éxito!', description: message || 'Perfil actualizado exitosamente' });
+        setTimeout(() => navigate('/dashboard', { replace: true }), 3000);
+      } else {
+        toast.warning({ title: 'Perfil actualizado con observaciones', description: 'Corrige los errores antes de continuar.' });
+      }
+    } else {
+      if (errors) {
+        const newFieldErrors: Record<string, string> = {};
+        Object.entries(errors).forEach(([field, messages]) => { newFieldErrors[field] = messages[0]; });
+        setFieldErrors(newFieldErrors);
+        const refErrors = Object.keys(newFieldErrors).filter((k) => k.toLowerCase().includes('references'));
+        const personalErrors = Object.keys(newFieldErrors).filter((k) => !k.toLowerCase().includes('references'));
+        setTabErrors((prev) => ({ ...prev, ...(personalErrors.length ? { personal: personalErrors } : {}), ...(refErrors.length ? { references: refErrors } : {}), }));
+        setActiveTab(refErrors.length ? 'references' : 'personal');
+        toast.error({ title: 'Error de validación', description: 'Por favor corrige los campos marcados' });
+      } else {
+        toast.error({ title: 'Error!', description: message || 'No se pudo actualizar el perfil' });
+      }
+    }
+  };
+
+  // Cargar estados de documentos subidos y aprobados al seleccionar el tab de bancos
+  const loadStatuses = useCallback(async () => {
+    if (!user?.id) return;
+    const docs = await getUserDocuments(user.id);
+    if (!Array.isArray(docs)) return;
+    setBankDocuments((prev) => {
+      return prev.map((d) => {
+        // Map exact association based on flags: uid -> Cédula, tax_id -> RIF, else -> Movimientos
+        const hasUid = docs.some((x) => x.uid === true || x.uid === 1 || x.uid === '1');
+        const hasTax = docs.some((x) => x.tax_id === true || x.tax_id === 1 || x.tax_id === '1');
+        const hasMov = docs.some((x) => (x.uid === false || x.uid === 0 || x.uid === '0') && (x.tax_id === false || x.tax_id === 0 || x.tax_id === '0'));
+
+        if (d.uid && hasUid) {
+          const match = docs.find((x) => x.uid === true || x.uid === 1 || x.uid === '1') as UserDocumentRecord | undefined;
+          const status = match?.verified === true ? 'approved' : 'pending';
+          return { ...d, status, disabled: true, file: null };
+        }
+        if (d.tax_id && hasTax) {
+          const match = docs.find((x) => x.tax_id === true || x.tax_id === 1 || x.tax_id === '1') as UserDocumentRecord | undefined;
+          const status = match?.verified === true ? 'approved' : 'pending';
+          return { ...d, status, disabled: true, file: null };
+        }
+        if (!d.uid && !d.tax_id && hasMov) {
+          const match = docs.find((x) => (x.uid === false || x.uid === 0 || x.uid === '0') && (x.tax_id === false || x.tax_id === 0 || x.tax_id === '0')) as UserDocumentRecord | undefined;
+          const status = match?.verified === true ? 'approved' : 'pending';
+          return { ...d, status, disabled: true, file: null };
+        }
+        return d;
+      });
+    });
+  }, [user?.id, getUserDocuments]);
+
+  useEffect(() => {
+    if (activeTab === 'bank' || activeTab === 'references') {
+      loadStatuses();
+    }
+  }, [activeTab, loadStatuses]);
+
+  return {
+    user,
+    fileInput,
+    formDataState,
+    setFormDataState,
+    avatarPreview,
+    isDragging,
+    fieldErrors,
+    bankDocuments,
+    bankDocErrors,
+    references,
+    activeTab,
+    tabErrors,
+    // handlers
+    handleInputChange,
+    handleFileChange,
+    handleDragEnter,
+    handleDragLeave,
+    handleDrop,
+    handleDocumentNumber,
+    handleBankDocFileChange,
+    addBankStatementLine,
+    addReference,
+    updateReference,
+    handleSubmit,
+    getFieldClasses,
+    setActiveTab,
+  };
+};
+
+export default useProfileController;

@@ -185,14 +185,33 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         return;
       }
 
-      // Priorizar verificación de email antes que seleccionar zona
-      if (!emailVerified && location.pathname !== '/verify-email') {
+      // Priorizar verificación de email antes que seleccionar zona,
+      // permitiendo acceso a la ruta de confirmación '/email-verified'
+      if (
+        !emailVerified &&
+        location.pathname !== '/verify-email' &&
+        location.pathname !== '/email-verified'
+      ) {
         navigate('/verify-email', { replace: true });
         return;
       }
 
+      // Si ya está verificado pero el perfil está incompleto, dirigir a /profile
+      const profileComplete = Boolean(
+        maybe?.firstname &&
+        maybe?.lastname &&
+        maybe?.document_type &&
+        maybe?.document_number &&
+        maybe?.phone_number
+      );
+
+      if (emailVerified && !profileComplete && location.pathname !== '/profile') {
+        navigate('/profile', { replace: true });
+        return;
+      }
+
       // Si verificado pero no hay zona seleccionada, dirigir a selección de zona
-      if (emailVerified && !selectedZone && location.pathname !== '/zones') {
+      if (emailVerified && profileComplete && !selectedZone && location.pathname !== '/zones') {
         navigate('/zones', { replace: true });
         return;
       }
@@ -256,9 +275,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         if (!maybe.email_verified_at) {
           navigate('/verify-email', { replace: true });
         } else {
-          const storedZone = sessionStorage.getItem(ZONES_SESSION_KEY);
-          if (!storedZone) navigate('/zones', { replace: true });
-          else navigate('/dashboard', { replace: true });
+          const profileComplete = Boolean(
+            maybe?.firstname &&
+            maybe?.lastname &&
+            maybe?.document_type &&
+            maybe?.document_number &&
+            maybe?.phone_number
+          );
+          if (!profileComplete) {
+            navigate('/profile', { replace: true });
+          } else {
+            const storedZone = sessionStorage.getItem(ZONES_SESSION_KEY);
+            if (!storedZone) navigate('/zones', { replace: true });
+            else navigate('/dashboard', { replace: true });
+          }
         }
         return true;
       }

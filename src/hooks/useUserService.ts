@@ -56,7 +56,54 @@ export const useUserService = () => {
     }
   }, []);
 
-  return { update, getCards };
+  const uploadDocument = useCallback(
+    async (
+      userId: number | string,
+      docData: FormData
+    ): Promise<{ success: boolean; message?: string; errors?: Record<string, string[]> }> => {
+      try {
+        const response = await axiosInstance.post(`/auth/user/${userId}/documents`, docData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        return { success: true, message: response?.data?.message };
+      } catch (err: unknown) {
+        const maybe = err as { response?: { data?: { message?: string; errors?: Record<string, string[]> } } };
+        console.error('Error subiendo documento:', maybe);
+        return {
+          success: false,
+          message: maybe?.response?.data?.message || 'Error al subir documento',
+          errors: maybe?.response?.data?.errors,
+        };
+      }
+    },
+    []
+  );
+
+  const getUserDocuments = useCallback(
+    async (userId: number | string): Promise<
+      Array<{
+        id: number;
+        name: string;
+        uid: boolean | number | string;
+        tax_id: boolean | number | string;
+        verified?: boolean;
+        status?: 'approved' | 'pending' | 'rejected' | string;
+      }>
+    > => {
+      try {
+        const response = await axiosInstance.get(`/auth/user/${userId}/documents`);
+        const raw = response?.data?.data ?? response?.data ?? [];
+        return Array.isArray(raw) ? raw : [];
+      } catch (err: unknown) {
+        const maybe = err as Record<string, unknown>;
+        console.error('Error obteniendo documentos de usuario:', maybe);
+        return [];
+      }
+    },
+    []
+  );
+
+  return { update, getCards, uploadDocument, getUserDocuments };
 };
 
 export default useUserService;
