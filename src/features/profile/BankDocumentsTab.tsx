@@ -14,7 +14,7 @@ type Props = {
 export const BankDocumentsTab: React.FC<Props> = ({ documents, errors, onFileChange, onAddLine }) => {
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-semibold mb-2">Información Bancaria</h2>
+      <h2 className="text-lg font-semibold mb-2">Carga de Documentos </h2>
       <div className="space-y-3">
         {documents.map((doc) => (
           <div key={doc.id} className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">

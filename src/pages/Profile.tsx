@@ -126,13 +126,13 @@ const Profile = () => {
               <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
                 <TabsList className="w-full">
                   <TabsTrigger value="personal" className={cn('flex-1', tabErrors.personal ? 'text-red-600' : '')}>Datos Personales</TabsTrigger>
-                  <TabsTrigger value="bank" className={cn('flex-1', tabErrors.bank ? 'text-red-600' : '')}>Información Bancaria</TabsTrigger>
+                  <TabsTrigger value="bank" className={cn('flex-1', tabErrors.bank ? 'text-red-600' : '')}>Carga de Documentos</TabsTrigger>
                   <TabsTrigger value="references" className={cn('flex-1', tabErrors.references ? 'text-red-600' : '')}>Referencias Personales</TabsTrigger>
                 </TabsList>
                 {Object.keys(tabErrors).length > 0 && (
                   <p className="text-xs text-red-600 mt-1">
                     {tabErrors.personal && `Datos Personales: ${tabErrors.personal.join(', ')}. `}
-                    {tabErrors.bank && `Información Bancaria: ${tabErrors.bank.join(' | ')}. `}
+                    {tabErrors.bank && `Carga de Documentos: ${tabErrors.bank.join(' | ')}. `}
                     {tabErrors.references && `Referencias Personales: ${tabErrors.references.join(', ')}.`}
                   </p>
                 )}

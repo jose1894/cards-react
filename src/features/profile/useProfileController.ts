@@ -54,8 +54,8 @@ export const useProfileController = () => {
 
   const [bankDocuments, setBankDocuments] = useState<BankDocument[]>([
     { id: 1, label: 'Cédula', uid: true, tax_id: false, file: null, status: null },
-    { id: 2, label: 'RIF', uid: false, tax_id: true, file: null, status: null },
-    { id: 3, label: 'Movimientos bancarios', uid: false, tax_id: false, file: null, status: null },
+    { id: 2, label: 'RIF / FACTURA (SERVICIO) / CARTA DE RESID.', uid: false, tax_id: true, file: null, status: null },
+    { id: 3, label: 'Movimientos bancarios (Últ. 3 meses)', uid: false, tax_id: false, file: null, status: null },
   ]);
   const [bankDocErrors, setBankDocErrors] = useState<Record<number, string>>({});
 
