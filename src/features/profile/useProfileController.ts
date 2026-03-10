@@ -65,6 +65,19 @@ export const useProfileController = () => {
   const [activeTab, setActiveTab] = useState<'personal' | 'bank' | 'references'>('personal');
   const [tabErrors, setTabErrors] = useState<{ personal?: string[]; bank?: string[]; references?: string[] }>({});
 
+  // Requisitos: al menos 3 documentos requeridos listos (archivo o estado previo) y 2 referencias (existentes + nuevas válidas)
+  const canSubmitProfile = (() => {
+    const requiredIds = [1, 2, 3];
+    const docsReady = requiredIds.filter((id) => {
+      const d = bankDocuments.find((b) => b.id === id);
+      return Boolean(d && (d.status || d.file));
+    }).length;
+    const existingRefs = (initialReferencesRef.current?.length ?? 0);
+    const newValidRefs = references.filter((r) => r.name?.trim() && r.phone?.trim()).length;
+    const refsReady = existingRefs + newValidRefs;
+    return docsReady >= 3 && refsReady >= 2;
+  })();
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormDataState((prevData) => ({ ...prevData, [name]: value }));
@@ -154,6 +167,26 @@ export const useProfileController = () => {
     setFieldErrors({});
     setTabErrors({});
 
+    // Validación dura de requisitos mínimos antes de enviar
+    const requiredIds = [1, 2, 3];
+    const docsReadyCount = requiredIds.filter((id) => {
+      const d = bankDocuments.find((b) => b.id === id);
+      return Boolean(d && (d.status || d.file));
+    }).length;
+    const refsReadyCount = (initialReferencesRef.current?.length ?? 0) + references.filter((r) => r.name?.trim() && r.phone?.trim()).length;
+    if (docsReadyCount < 3) {
+      setActiveTab('bank');
+      setTabErrors((prev) => ({ ...prev, bank: ['Debes cargar al menos 3 documentos requeridos'] }));
+      toast.error({ title: 'Documentos requeridos', description: 'Carga Cédula, RIF/Factura/Carta y Movimientos.' });
+      return;
+    }
+    if (refsReadyCount < 2) {
+      setActiveTab('references');
+      setTabErrors((prev) => ({ ...prev, references: ['Debes cargar al menos 2 referencias personales'] }));
+      toast.error({ title: 'Referencias requeridas', description: 'Agrega al menos dos referencias con nombre y teléfono.' });
+      return;
+    }
+
     const cleanState = { ...formDataState } as Record<string, unknown>;
     if (cleanState.image_url === HOST_URL + '/') {
       cleanState.image = null;
@@ -167,13 +200,12 @@ export const useProfileController = () => {
       }
     });
 
-    const requiredIds = [1, 2, 3];
     let missingRequired = false;
     setBankDocErrors((prev) => {
       const next = { ...prev };
       bankDocuments.forEach((d) => {
         // Requiere archivo solo si no existe un estado previo (no enviado/pendiente/aprobado)
-        if (requiredIds.includes(d.id) && !d.file && !d.status) {
+        if ([1,2,3].includes(d.id) && !d.file && !d.status) {
           next[d.id] = 'Archivo requerido';
           missingRequired = true;
         }
@@ -373,6 +405,7 @@ export const useProfileController = () => {
     references,
     activeTab,
     tabErrors,
+      canSubmitProfile,
     // handlers
     handleInputChange,
     handleFileChange,

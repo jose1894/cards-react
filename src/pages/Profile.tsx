@@ -48,6 +48,7 @@ const Profile = () => {
     references,
     activeTab,
     tabErrors,
+    canSubmitProfile,
     handleInputChange,
     handleFileChange,
     handleDragEnter,
@@ -165,9 +166,16 @@ const Profile = () => {
               </Tabs>
 
               {/* Botón de Envío */}
-              <Button type="submit" className="mt-4" onClick={undefined}>
-                Guardar Cambios
-              </Button>
+              <div className="mt-4 flex items-center gap-3">
+                <Button type="submit" className="" onClick={undefined} disabled={!canSubmitProfile}>
+                  Guardar Cambios
+                </Button>
+                {!canSubmitProfile && (
+                  <p className="text-xs text-muted-foreground">
+                    Requiere al menos 3 documentos y 2 referencias.
+                  </p>
+                )}
+              </div>
             </form>
             </div>
           </div>
